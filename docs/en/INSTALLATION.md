@@ -1,18 +1,34 @@
-[Česky](../cz/INSTALLATION.md) | **English**
+[Documentation](README.md) · [Čeština](../cz/INSTALACE.md)
 
-# Installation
+# Installation and upgrades
 
-Requires Nextcloud 35, PHP 8.3 or newer and [Shared App Core 0.18.8 or newer](https://github.com/hacesoft/core). The supplied full source archive contains prebuilt browser assets; there is no npm build step on the NAS.
+## Requirements
 
-1. Install and enable Core.
-2. Extract the application archive into a separate working directory on the NAS.
-3. In that directory run `sudo sh ./install.sh`.
-4. Open the application, check its displayed version, save a setting and reload the page. Check the About view for both application and Core versions.
+- Nextcloud 35 and PHP 8.3 or later as supported by your Nextcloud version.
+- [HC Shared App Core](https://apps.nextcloud.com/apps/hc_shared_app_core) 0.20.9 or later, enabled.
+- Network access to the services listed in [Data, permissions and backup](DATA_AND_BACKUP.md).
 
-The installer identifies Nextcloud containers, stages the application, checks PHP before replacing live code and reports the old/new version and installed size. It does not restart containers. If Core is too old, a warning may allow installation to finish; update Core before opening the application. Keep a normal Nextcloud database/data backup before deployment.
+## Install or update
 
-`uninstall.sh` removes the application through the supplied uninstall workflow. Read its prompts before confirming removal; shared Core services have their own lifecycle.
+1. Enable HC Shared App Core in Nextcloud administration.
+2. Install and enable [Weather](https://apps.nextcloud.com/apps/hc_weather) from the Apps administration page. Update it using the same page when a release becomes available.
+3. Open **Weather → Settings → About** and check the versions of Weather and Core.
+4. Check your saved location and map. If versions differ or startup fails, see [Version information](CORE_AND_UPDATES.md).
 
-## Building
+Preferences are stored in Nextcloud configuration. See [Data and backup](DATA_AND_BACKUP.md) for what to back up.
 
-Run `sh build-release.sh` in the source directory. It verifies the 11 language catalogs and creates runtime ZIP/tar.gz and a full source ZIP. The full source ZIP includes installation and uninstall scripts, both root READMEs, documentation and runtime source. It excludes temporary files, previous archives and dependencies such as node_modules.
+## Optional map point names
+
+By default, the selected map point shows its coordinates. An administrator can connect a self-hosted or contracted reverse-geocoding provider with an HTTPS endpoint compatible with Nominatim’s `/reverse`. Configure its base URL without the `/reverse` suffix.
+
+```sh
+php occ config:app:set hc_weather reverse_geocoder_base_url --value 'https://geocoder.example.org'
+```
+
+Replace the example URL with your provider. Use `php occ config:app:delete hc_weather reverse_geocoder_base_url` to return to coordinate labels. Forecasts for selected points work in either case. The public OpenStreetMap endpoint has its own [usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+
+## Development
+
+For a local build run `sh build-release.sh` from the source directory. The script needs Python 3, Node.js, zip and standard system utilities. For a test NAS with Docker, use `sudo sh ./install.sh`. That script verifies the Core dependency and deployed application files. It reports all 19 steps as they run and prints `FAIL` with diagnostics if a step fails.
+
+Manage removal through Nextcloud. The development command `sudo sh ./uninstall.sh` preserves Weather preferences. Use `--purge-settings` only when intentionally clearing those settings after making a backup.

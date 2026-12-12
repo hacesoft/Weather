@@ -3,23 +3,23 @@
 
 # Weather for Nextcloud
 
-Version **1.0.1** · Nextcloud **35** · PHP **8.3 or newer**
+Version **1.2.3** · Nextcloud **35** · PHP **8.3 or newer**
 
 Current conditions, hourly and weekly forecasts, sunrise and sunset, saved locations and a map with radar, wind, storm potential and CHMI ALADIN precipitation/temperature forecasts. Layers can be combined and animated. Mobile controls open in compact floating panels. The Nextcloud Dashboard widget provides a compact overview and opens the application when selected.
 
-Part of the Hacesoft application family. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.18.8 or newer is a required dependency.** Install and enable Core before this application. Core provides the shared layout, map providers, cache and location services.
+Part of the Hacesoft application family. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.20.9 or newer is a required dependency.** Install and enable Core before this application. Core provides the shared layout, map providers, cache and location services.
+
+## Synoptic map
+
+Open **Map → Synoptic** to combine isotherms (2 m air temperature, every 2 °C), isobars (sea-level pressure, every 4 hPa), and model-estimated fronts. The timeline provides 30 hourly forecasts. A blue triangle shows cold air advancing and a red semicircle shows warm air advancing. Symbols point across the boundary in the direction suggested by the 850 hPa wind. Below-ground samples are excluded. This is a coarse estimate from the Open-Meteo grid with no fronts shown when the signal is weak or data is missing. For official analysis and warnings consult your meteorological service.
 
 ## Installation
 
-Extract this full source archive into its own directory on the NAS. It includes `install.sh`, `uninstall.sh`, the ready-to-use application in `src/`, and documentation.
+Install or update Weather through the [Nextcloud App Store](https://apps.nextcloud.com/apps/hc_weather). Enable HC Shared App Core 0.20.9 or newer first. For development on a test NAS, run `sudo sh ./install.sh` from the extracted source tree. The script checks the reported version in both Nextcloud and the deployed files.
 
-```sh
-sudo sh ./install.sh
-```
+[Installation guide](docs/en/INSTALLATION.md) · [Core and version checks](docs/en/CORE_AND_UPDATES.md)
 
-The installer updates the application in the existing Nextcloud installation and reports the old/new version and installed size. It does not restart containers. For removal, read and run `sudo sh ./uninstall.sh`.
-
-[Installation guide](docs/en/INSTALLATION.md) · [Core and update checks](docs/en/CORE_AND_UPDATES.md)
+[Documentation](docs/en/README.md)
 
 ## Languages
 
@@ -29,10 +29,14 @@ Czech (`cs`), English (`en`), German (`de`), Spanish (`es`), French (`fr`), Ital
 
 [Source repository](https://github.com/hacesoft/Weather) · [Issues](https://github.com/hacesoft/Weather/issues) · [Shared App Core](https://github.com/hacesoft/core)
 
-For GitHub, copy the **contents** of this source directory to the repository root, with `README.md`, `README_CZ.md`, `src/`, installation scripts and documentation at the top level. `src/appinfo/info.xml` declares version 1.0.1. `release/` is reserved for generated archives. Run `sh build-release.sh` to check the language catalogs and generate current runtime and full source archives. Maintainers need Python 3, Node.js, zip and standard shell tools; these build tools are not needed on the Nextcloud server to install the supplied package.
+The release version is defined in `src/appinfo/info.xml`. For a local developer build, run `sh build-release.sh` with Python 3, Node.js, zip and standard shell tools. 
 
 Licensed under **AGPL-3.0-or-later**; see [LICENSE](LICENSE).
 
 [ALADIN](docs/en/ALADIN.md) · [Dashboard and Android widget](docs/en/ANDROID_WIDGET.md) · [Mobile layout](docs/en/MOBILE_LAYOUT.md)
 
 Storm potential is a model estimate. The warnings view is prepared for a separate provider and does not constitute an operational warning service.
+
+### Application settings
+
+Preferences are arranged in related groups and retain their existing saved values. A Nextcloud administrator can restrict the full About card for this application alone; the default is available to everyone. This setting requires HC Shared App Core 0.20.9 or newer.

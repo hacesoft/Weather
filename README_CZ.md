@@ -3,23 +3,23 @@
 
 # Počasí pro Nextcloud
 
-Verze **1.0.1** · Nextcloud **35** · PHP **8.3 nebo novější**
+Verze **1.2.3** · Nextcloud **35** · PHP **8.3 nebo novější**
 
 Aktuální počasí, hodinová a týdenní předpověď, východ a západ slunce, uložené polohy a mapa s radarem, větrem, bouřkovým potenciálem a předpovědí srážek/teploty CHMI ALADIN. Vrstvy lze kombinovat a přehrávat. Na mobilu se ovládání otevírá v malých plovoucích panelech. Widget přehledu Nextcloudu nabízí stručné informace a po kliknutí otevře aplikaci.
 
-Součást rodiny aplikací Hacesoft. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.18.8 nebo novější je povinná závislost.** Nejprve nainstalujte a zapněte Core. Poskytuje společný layout, mapové poskytovatele, mezipaměť a služby polohy.
+Součást rodiny aplikací Hacesoft. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.20.9 nebo novější je povinná závislost.** Nejprve nainstalujte a zapněte Core. Poskytuje společný layout, mapové poskytovatele, mezipaměť a služby polohy.
+
+## Synoptická mapa
+
+V **Mapě → Synoptika** lze kombinovat izotermy (teplota vzduchu ve 2 m, po 2 °C), izobary (tlak přepočtený na hladinu moře, po 4 hPa) a modelový odhad front. Časová osa má 30 hodinových kroků. Modrý trojúhelník značí postup studeného vzduchu, červený půlkruh postup teplého. Symboly ukazují odhadovaný směr proudění napříč rozhraním v hladině 850 hPa. Body pod terénem se vynechávají. Jde o orientační odhad ze vzorků Open-Meteo. Při slabém signálu nebo nedostupných datech se fronty nekreslí. Oficiální analýzy a výstrahy poskytuje meteorologická služba.
 
 ## Instalace
 
-Rozbalte tento úplný zdrojový archiv do samostatného adresáře na NASu. Obsahuje `install.sh`, `uninstall.sh`, hotovou aplikaci v `src/` a dokumentaci.
-
-```sh
-sudo sh ./install.sh
-```
-
-Instalátor aktualizuje aplikaci ve stávajícím Nextcloudu a vypíše původní/novou verzi a velikost instalace. Nerestartuje kontejnery. Pro odstranění prostudujte a spusťte `sudo sh ./uninstall.sh`.
+Doporučená instalace a aktualizace probíhá přes [Nextcloud App Store](https://apps.nextcloud.com/apps/hc_weather). Předem zapněte HC Shared App Core 0.20.9 nebo novější. Vývojáři mohou na testovacím NASu z rozbaleného zdrojového archivu použít `sudo sh ./install.sh`. Tento skript ověří instalovanou verzi v Nextcloudu i v souborech. Postup odinstalace je popsán v návodu.
 
 [Návod k instalaci](docs/cz/INSTALLATION.md) · [Core a kontrola verzí](docs/cz/CORE_AND_UPDATES.md)
+
+[Kompletní dokumentace](docs/cz/README.md)
 
 ## Jazyky
 
@@ -29,10 +29,14 @@ Instalátor aktualizuje aplikaci ve stávajícím Nextcloudu a vypíše původn�
 
 [Zdrojový repozitář](https://github.com/hacesoft/Weather) · [Hlášení chyb](https://github.com/hacesoft/Weather/issues) · [Shared App Core](https://github.com/hacesoft/core)
 
-Na GitHub zkopírujte **obsah** tohoto zdrojového adresáře přímo do kořene repozitáře, aby tam byly `README.md`, `README_CZ.md`, `src/`, instalační skripty a dokumentace. Verzi 1.0.1 určuje `src/appinfo/info.xml`. Adresář `release/` slouží pro vytvořené archivy. Příkaz `sh build-release.sh` zkontroluje jazyky a vytvoří aktuální runtime i úplný zdrojový archiv. Pro sestavení jsou potřeba Python 3, Node.js, zip a běžné shellové nástroje; při instalaci dodaného balíčku na server Nextcloudu tyto sestavovací nástroje nepotřebujete.
+Verzi vydání určuje `src/appinfo/info.xml`. Pro místní vývojářské sestavení použijte `sh build-release.sh`. Potřebujete Python 3, Node.js, zip a běžné shellové nástroje. 
 
 Licence **AGPL-3.0-or-later**; viz [LICENSE](LICENSE).
 
 [ALADIN](docs/cz/ALADIN.md) · [Widget přehledu a Androidu](docs/cz/ANDROID_WIDGET.md) · [Mobilní rozložení](docs/cz/MOBILNI_LAYOUT.md)
 
 Bouřkový potenciál je odhad modelu. Zobrazení výstrah je připravené pro samostatného poskytovatele, zatím nejde o funkční výstražnou službu.
+
+### Nastavení aplikace
+
+Volby jsou rozdělené do tematických skupin. Nastavení konkrétní aplikace si zachovává dosavadní hodnoty. Správce Nextcloudu může samostatně omezit plnou kartu O aplikaci; výchozí režim je přístupný všem. Toto ovládání vyžaduje HC Shared App Core 0.20.9 nebo novější.

@@ -1,5 +1,9 @@
 <?php
 
+// Položky Počasí pro Nextcloud Dashboard.
+// Typové předpony: s = řetězec, n = číslo, b = bool, a = pole, o = objekt.
+// 2026-12-11 / 1.1.1: Sjednocení typových předpon a českého popisu smluv funkcí.
+
 declare(strict_types=1);
 
 namespace OCA\HcWeather\Dashboard;
@@ -15,169 +19,231 @@ use OCP\IURLGenerator;
 use OCP\Util;
 
 class WeatherWidget implements IAPIWidget, IIconWidget {
+    /**
+     * Připraví obsluhu widgetu.
+     * Vstupy: $oL10n, $oConfig, $oUrl, $oWeather — překlady, konfigurace, URL služba a meteorologická služba.
+     * Výstup: instance widgetu.
+     * Vedlejší účinky: uloží předané závislosti.
+     */
     public function __construct(
-        private IL10N $l10n,
-        private IConfig $config,
-        private IURLGenerator $url,
-        private WeatherService $weather,
+        private IL10N $oL10n,
+        private IConfig $oConfig,
+        private IURLGenerator $oUrl,
+        private WeatherService $oWeather,
     ) {}
 
+    /**
+     * Vrátí trvalé ID widgetu.
+     * Vstupy: žádné.
+     * Výstup: ID Počasí.
+     * Vedlejší účinky: bez zápisu.
+     */
     public function getId(): string { return Application::APP_ID; }
-    public function getTitle(): string { return $this->l10n->t('Weather'); }
+    /**
+     * Vrátí lokalizovaný název widgetu.
+     * Vstupy: žádné.
+     * Výstup: přeložený název.
+     * Vedlejší účinky: čte překlad.
+     */
+    public function getTitle(): string { return $this->oL10n->t('Weather'); }
+    /**
+     * Určí pořadí při výběru widgetu.
+     * Vstupy: žádné.
+     * Výstup: číslo pořadí.
+     * Vedlejší účinky: bez zápisu.
+     */
     public function getOrder(): int { return 20; }
+    /**
+     * Vrátí výchozí CSS ikonu pro Dashboard.
+     * Vstupy: žádné.
+     * Výstup: název CSS třídy.
+     * Vedlejší účinky: bez zápisu.
+     */
     public function getIconClass(): string { return 'icon-weather-clear'; }
+    /**
+     * Vrátí URL obrázku widgetu.
+     * Vstupy: žádné.
+     * Výstup: absolutní URL.
+     * Vedlejší účinky: čte URL službu.
+     */
     public function getIconUrl(): string { return $this->imageUrl('partly'); }
-    public function getUrl(): ?string { return $this->url->linkToRouteAbsolute('hc_weather.page.index'); }
+    /**
+     * Vrátí URL stránky při otevření widgetu.
+     * Vstupy: žádné.
+     * Výstup: absolutní URL aplikace.
+     * Vedlejší účinky: čte URL službu.
+     */
+    public function getUrl(): ?string { return $this->oUrl->linkToRouteAbsolute('hc_weather.page.index'); }
 
+    /**
+     * Registruje skripty a styl widgetu.
+     * Vstupy: žádné.
+     * Výstup: void.
+     * Vedlejší účinky: přidá Core a assety do výstupu Nextcloudu.
+     */
     public function load(): void {
         // Preserve the graphical widget in Nextcloud's browser Dashboard.
         Util::addScript('hc_shared_app_core', 'hc_shared_app_core');
-        Util::addScript(Application::APP_ID, 'dashboard-1.0.1');
-        Util::addStyle(Application::APP_ID, 'style-1.0.1');
+        Util::addScript(Application::APP_ID, 'dashboard');
+        Util::addStyle(Application::APP_ID, 'style');
     }
 
-    /** @return WidgetItem[] */
+    /**
+     * Sestaví až zadaný počet položek widgetu.
+     * Vstupy: $userId, $since, $limit — UID, kompatibilní parametr since a limit.
+     * Výstup: pole WidgetItem se stavem, hodinami a dny.
+     * Vedlejší účinky: čte polohu a může načíst předpověď.
+     */
     public function getItems(string $userId, ?string $since = null, int $limit = 7): array {
-        if ($userId === '' || $limit <= 0) {
+        // Názvy parametrů této metody tvoří smlouvu Nextcloud Dashboard.
+        $sUserId = $userId;
+        $nLimit = $limit;
+        if ($sUserId === '' || $nLimit <= 0) {
             return [];
         }
 
         // Weather is a snapshot: always send the full small list, even after a reload.
-        $location = $this->locationFor($userId);
-        $link = $this->getUrl() ?? '';
+        $aLocation = $this->locationFor($sUserId);
+        $sLink = $this->getUrl() ?? '';
 
         try {
-            $forecast = $this->weather->forecast($location['lat'], $location['lon'], $location['timezone']);
+            $aForecast = $this->oWeather->forecast($aLocation['lat'], $aLocation['lon'], $aLocation['timezone']);
         } catch (\Throwable) {
             return [new WidgetItem(
-                '🌡️ ' . $this->l10n->t('Weather could not be loaded.'),
-                $location['name'],
-                $link,
+                '🌡️ ' . $this->oL10n->t('Weather could not be loaded.'),
+                $aLocation['name'],
+                $sLink,
                 $this->imageUrl('unknown'),
             )];
         }
 
-        $current = $forecast['current'] ?? [];
-        if (!is_array($current) || !is_numeric($current['temperature_2m'] ?? null)) {
+        $aCurrent = $aForecast['current'] ?? [];
+        if (!is_array($aCurrent) || !is_numeric($aCurrent['temperature_2m'] ?? null)) {
             return [];
         }
 
-        $code = (int)($current['weather_code'] ?? -1);
-        $temperature = (int)round((float)$current['temperature_2m']);
-        $place = trim(explode(',', $location['name'], 2)[0]);
-        $subtitle = $this->condition($code);
-        if ($location['fallback']) {
-            $subtitle .= ' · ' . $this->l10n->t('Default');
+        $nCode = (int)($aCurrent['weather_code'] ?? -1);
+        $nTemperature = (int)round((float)$aCurrent['temperature_2m']);
+        $sPlace = trim(explode(',', $aLocation['name'], 2)[0]);
+        $sSubtitle = $this->condition($nCode);
+        if ($aLocation['fallback']) {
+            $sSubtitle .= ' · ' . $this->oL10n->t('Default');
         }
-        if (is_numeric($current['apparent_temperature'] ?? null)) {
-            $subtitle .= ' · ' . $this->l10n->t('Feels like') . ' ' .
-                (int)round((float)$current['apparent_temperature']) . ' °C';
+        if (is_numeric($aCurrent['apparent_temperature'] ?? null)) {
+            $sSubtitle .= ' · ' . $this->oL10n->t('Feels like') . ' ' .
+                (int)round((float)$aCurrent['apparent_temperature']) . ' °C';
         }
-        if (is_numeric($current['wind_speed_10m'] ?? null)) {
-            $subtitle .= ' · ' . $this->l10n->t('Wind') . ' ' .
-                (int)round((float)$current['wind_speed_10m']) . ' km/h';
+        if (is_numeric($aCurrent['wind_speed_10m'] ?? null)) {
+            $sSubtitle .= ' · ' . $this->oL10n->t('Wind') . ' ' .
+                (int)round((float)$aCurrent['wind_speed_10m']) . ' km/h';
         }
 
-        $items = [new WidgetItem(
-            $this->conditionSymbol($code, (int)($current['is_day'] ?? 1)) . ' ' .
-                $temperature . ' °C · v' . Application::VERSION . ' · ' .
-                ($place !== '' ? $place : $location['name']),
-            $subtitle,
-            $link,
-            $this->conditionIcon($code, (int)($current['is_day'] ?? 1)),
+        $sVersion = Application::installedVersion($this->oConfig);
+        $aItems = [new WidgetItem(
+            $this->conditionSymbol($nCode, (int)($aCurrent['is_day'] ?? 1)) . ' ' .
+                $nTemperature . ' °C · ' . ($sVersion !== '' ? 'v' . $sVersion . ' · ' : '') .
+                ($sPlace !== '' ? $sPlace : $aLocation['name']),
+            $sSubtitle,
+            $sLink,
+            $this->conditionIcon($nCode, (int)($aCurrent['is_day'] ?? 1)),
         )];
 
-        $hourly = $forecast['hourly'] ?? [];
-        $daily = is_array($forecast['daily'] ?? null) ? $forecast['daily'] : [];
-        $times = is_array($hourly['time'] ?? null) ? $hourly['time'] : [];
-        $now = (string)($current['time'] ?? '');
-        $first = 0;
-        if ($now !== '') {
-            foreach ($times as $index => $time) {
-                if ((string)$time > $now) {
-                    $first = $index;
+        $aHourly = $aForecast['hourly'] ?? [];
+        $aDaily = is_array($aForecast['daily'] ?? null) ? $aForecast['daily'] : [];
+        $aTimes = is_array($aHourly['time'] ?? null) ? $aHourly['time'] : [];
+        $sNow = (string)($aCurrent['time'] ?? '');
+        $nFirst = 0;
+        if ($sNow !== '') {
+            foreach ($aTimes as $nIndex => $sTime) {
+                if ((string)$sTime > $sNow) {
+                    $nFirst = $nIndex;
                     break;
                 }
             }
         }
 
-        for ($index = $first; $index < min($first + 4, count($times)) && count($items) < $limit; $index++) {
-            $hourTemperature = $hourly['temperature_2m'][$index] ?? null;
-            if (!is_numeric($hourTemperature)) {
+        for ($nIndex = $nFirst; $nIndex < min($nFirst + 4, count($aTimes)) && count($aItems) < $nLimit; $nIndex++) {
+            $nHourTemperature = $aHourly['temperature_2m'][$nIndex] ?? null;
+            if (!is_numeric($nHourTemperature)) {
                 continue;
             }
-            $hourCode = (int)($hourly['weather_code'][$index] ?? -1);
-            $probability = $hourly['precipitation_probability'][$index] ?? null;
-            $hourSubtitle = $this->condition($hourCode);
-            if (is_numeric($probability)) {
-                $hourSubtitle .= ' · ' . $this->l10n->t('Precipitation') . ' ' .
-                    (int)round((float)$probability) . ' %';
+            $nHourCode = (int)($aHourly['weather_code'][$nIndex] ?? -1);
+            $nProbability = $aHourly['precipitation_probability'][$nIndex] ?? null;
+            $sHourSubtitle = $this->condition($nHourCode);
+            if (is_numeric($nProbability)) {
+                $sHourSubtitle .= ' · ' . $this->oL10n->t('Precipitation') . ' ' .
+                    (int)round((float)$nProbability) . ' %';
             }
-            $time = (string)$times[$index];
-            $items[] = new WidgetItem(
-                $this->conditionSymbol($hourCode, $this->daylightAt($time, $daily)) .
-                    ' ' . substr($time, 11, 5) . ' · ' . (int)round((float)$hourTemperature) . ' °C',
-                $hourSubtitle,
-                $link,
-                $this->conditionIcon($hourCode, $this->daylightAt($time, $daily)),
+            $sTime = (string)$aTimes[$nIndex];
+            $aItems[] = new WidgetItem(
+                $this->conditionSymbol($nHourCode, $this->daylightAt($sTime, $aDaily)) .
+                    ' ' . substr($sTime, 11, 5) . ' · ' . (int)round((float)$nHourTemperature) . ' °C',
+                $sHourSubtitle,
+                $sLink,
+                $this->conditionIcon($nHourCode, $this->daylightAt($sTime, $aDaily)),
             );
         }
 
         // The Android client renders one fixed row per item. Add two short
         // daily summaries when there is room; compact widgets simply scroll.
-        $days = is_array($daily['time'] ?? null) ? $daily['time'] : [];
-        $today = substr($now, 0, 10);
-        $firstDay = array_search($today, $days, true);
-        if ($firstDay !== false) {
-            for ($offset = 0; $offset < 2 && count($items) < $limit; $offset++) {
-                $index = $firstDay + $offset;
-                $max = $daily['temperature_2m_max'][$index] ?? null;
-                $min = $daily['temperature_2m_min'][$index] ?? null;
-                if (!is_numeric($max) || !is_numeric($min)) {
+        $aDays = is_array($aDaily['time'] ?? null) ? $aDaily['time'] : [];
+        $sToday = substr($sNow, 0, 10);
+        $nFirstDay = array_search($sToday, $aDays, true);
+        if ($nFirstDay !== false) {
+            for ($nOffset = 0; $nOffset < 2 && count($aItems) < $nLimit; $nOffset++) {
+                $nIndex = $nFirstDay + $nOffset;
+                $nMax = $aDaily['temperature_2m_max'][$nIndex] ?? null;
+                $nMin = $aDaily['temperature_2m_min'][$nIndex] ?? null;
+                if (!is_numeric($nMax) || !is_numeric($nMin)) {
                     continue;
                 }
-                $dayCode = (int)($daily['weather_code'][$index] ?? -1);
-                $dayLabel = $this->l10n->t($offset === 0 ? 'Today' : 'Tomorrow');
-                $daySubtitle = $this->condition($dayCode);
-                $probability = $daily['precipitation_probability_max'][$index] ?? null;
-                if (is_numeric($probability)) {
-                    $daySubtitle .= ' · ' . $this->l10n->t('Precipitation') . ' ' .
-                        (int)round((float)$probability) . ' %';
+                $nDayCode = (int)($aDaily['weather_code'][$nIndex] ?? -1);
+                $sDayLabel = $this->oL10n->t($nOffset === 0 ? 'Today' : 'Tomorrow');
+                $sDaySubtitle = $this->condition($nDayCode);
+                $nProbability = $aDaily['precipitation_probability_max'][$nIndex] ?? null;
+                if (is_numeric($nProbability)) {
+                    $sDaySubtitle .= ' · ' . $this->oL10n->t('Precipitation') . ' ' .
+                        (int)round((float)$nProbability) . ' %';
                 }
-                $items[] = new WidgetItem(
-                    $this->conditionSymbol($dayCode, 1) . ' ' . $dayLabel . ' · ↑' .
-                        (int)round((float)$max) . ' °C ↓' . (int)round((float)$min) . ' °C',
-                    $daySubtitle,
-                    $link,
-                    $this->conditionIcon($dayCode, 1),
+                $aItems[] = new WidgetItem(
+                    $this->conditionSymbol($nDayCode, 1) . ' ' . $sDayLabel . ' · ↑' .
+                        (int)round((float)$nMax) . ' °C ↓' . (int)round((float)$nMin) . ' °C',
+                    $sDaySubtitle,
+                    $sLink,
+                    $this->conditionIcon($nDayCode, 1),
                 );
             }
         }
 
-        return array_slice($items, 0, $limit);
+        return array_slice($aItems, 0, $nLimit);
     }
 
-    /** @return array{name: string, lat: float, lon: float, timezone: string, fallback: bool} */
-    private function locationFor(string $userId): array {
-        $appId = Application::APP_ID;
-        $adminName = $this->config->getAppValue($appId, 'default_location_name', 'Praha');
-        $adminLat = $this->config->getAppValue($appId, 'default_latitude', '50.0755');
-        $adminLon = $this->config->getAppValue($appId, 'default_longitude', '14.4378');
-        $adminTimezone = $this->config->getAppValue($appId, 'default_timezone', 'Europe/Prague');
-        $mode = $this->config->getUserValue($userId, $appId, 'location_mode', 'admin');
+    /**
+     * Vybere uloženou polohu pro serverové vytvoření widgetu.
+     * Vstupy: $sUserId — UID.
+     * Výstup: pole názvu, souřadnic, zóny a příznaku výchozí polohy.
+     * Vedlejší účinky: čte konfiguraci.
+     */
+    private function locationFor(string $sUserId): array {
+        $sAppId = Application::APP_ID;
+        $sAdminName = $this->oConfig->getAppValue($sAppId, 'default_location_name', 'Praha');
+        $nAdminLat = $this->oConfig->getAppValue($sAppId, 'default_latitude', '50.0755');
+        $nAdminLon = $this->oConfig->getAppValue($sAppId, 'default_longitude', '14.4378');
+        $sAdminTimezone = $this->oConfig->getAppValue($sAppId, 'default_timezone', 'Europe/Prague');
+        $sMode = $this->oConfig->getUserValue($sUserId, $sAppId, 'location_mode', 'admin');
 
-        $lat = $this->config->getUserValue($userId, $appId, 'latitude', '');
-        $lon = $this->config->getUserValue($userId, $appId, 'longitude', '');
-        $validManual = $mode === 'manual' && is_numeric($lat) && is_numeric($lon)
-            && (float)$lat >= -90 && (float)$lat <= 90
-            && (float)$lon >= -180 && (float)$lon <= 180;
+        $nLat = $this->oConfig->getUserValue($sUserId, $sAppId, 'latitude', '');
+        $nLon = $this->oConfig->getUserValue($sUserId, $sAppId, 'longitude', '');
+        $bValidManual = $sMode === 'manual' && is_numeric($nLat) && is_numeric($nLon)
+            && (float)$nLat >= -90 && (float)$nLat <= 90
+            && (float)$nLon >= -180 && (float)$nLon <= 180;
 
-        if ($validManual) {
+        if ($bValidManual) {
             return [
-                'name' => trim($this->config->getUserValue($userId, $appId, 'location_name', '')) ?: $this->l10n->t('My location'),
-                'lat' => (float)$lat,
-                'lon' => (float)$lon,
-                'timezone' => $this->config->getUserValue($userId, $appId, 'timezone', 'auto') ?: 'auto',
+                'name' => trim($this->oConfig->getUserValue($sUserId, $sAppId, 'location_name', '')) ?: $this->oL10n->t('My location'),
+                'lat' => (float)$nLat,
+                'lon' => (float)$nLon,
+                'timezone' => $this->oConfig->getUserValue($sUserId, $sAppId, 'timezone', 'auto') ?: 'auto',
                 'fallback' => false,
             ];
         }
@@ -185,29 +251,41 @@ class WeatherWidget implements IAPIWidget, IIconWidget {
         // The server API cannot read the Android phone's GPS. In device mode
         // explicitly mark that the administrator's default place was used.
         return [
-            'name' => trim((string)$adminName) ?: $this->l10n->t('Weather'),
-            'lat' => is_numeric($adminLat) ? (float)$adminLat : 50.0755,
-            'lon' => is_numeric($adminLon) ? (float)$adminLon : 14.4378,
-            'timezone' => trim((string)$adminTimezone) ?: 'auto',
-            'fallback' => $mode === 'device',
+            'name' => trim((string)$sAdminName) ?: $this->oL10n->t('Weather'),
+            'lat' => is_numeric($nAdminLat) ? (float)$nAdminLat : 50.0755,
+            'lon' => is_numeric($nAdminLon) ? (float)$nAdminLon : 14.4378,
+            'timezone' => trim((string)$sAdminTimezone) ?: 'auto',
+            'fallback' => $sMode === 'device',
         ];
     }
 
-    private function daylightAt(string $time, array $daily): int {
-        $date = substr($time, 0, 10);
-        foreach (($daily['time'] ?? []) as $index => $day) {
-            if ((string)$day !== $date) {
+    /**
+     * Zjistí denní nebo noční režim hodinového kroku.
+     * Vstupy: $sTime, $aDaily — čas předpovědi a denní údaje východu a západu.
+     * Výstup: 0 nebo 1.
+     * Vedlejší účinky: bez zápisu.
+     */
+    private function daylightAt(string $sTime, array $aDaily): int {
+        $sDate = substr($sTime, 0, 10);
+        foreach (($aDaily['time'] ?? []) as $nIndex => $sDay) {
+            if ((string)$sDay !== $sDate) {
                 continue;
             }
-            $sunrise = (string)($daily['sunrise'][$index] ?? '');
-            $sunset = (string)($daily['sunset'][$index] ?? '');
-            return $sunrise !== '' && $sunset !== '' && ($time < $sunrise || $time >= $sunset) ? 0 : 1;
+            $sSunrise = (string)($aDaily['sunrise'][$nIndex] ?? '');
+            $sSunset = (string)($aDaily['sunset'][$nIndex] ?? '');
+            return $sSunrise !== '' && $sSunset !== '' && ($sTime < $sSunrise || $sTime >= $sSunset) ? 0 : 1;
         }
         return 1;
     }
 
-    private function condition(int $code): string {
-        $labels = [
+    /**
+     * Přeloží slovní stav počasí z WMO kódu.
+     * Vstupy: $nCode — číselný WMO kód.
+     * Výstup: lokalizovaný text.
+     * Vedlejší účinky: čte překlady.
+     */
+    private function condition(int $nCode): string {
+        $aLabels = [
             0 => 'Clear sky', 1 => 'Mainly clear', 2 => 'Partly cloudy', 3 => 'Overcast',
             45 => 'Fog', 48 => 'Rime fog', 51 => 'Light drizzle', 53 => 'Drizzle',
             55 => 'Heavy drizzle', 56 => 'Light freezing drizzle', 57 => 'Freezing drizzle',
@@ -218,15 +296,27 @@ class WeatherWidget implements IAPIWidget, IIconWidget {
             85 => 'Snow showers', 86 => 'Heavy snow showers',
             95 => 'Thunderstorm', 96 => 'Thunderstorm with hail', 99 => 'Severe thunderstorm with hail',
         ];
-        return $this->l10n->t($labels[$code] ?? 'Unknown weather');
+        return $this->oL10n->t($aLabels[$nCode] ?? 'Unknown weather');
     }
 
-    private function conditionIcon(int $code, int $isDay): string {
-        return $this->imageUrl($this->conditionType($code, $isDay));
+    /**
+     * Vybere URL ikony podle počasí a denní doby.
+     * Vstupy: $nCode, $nIsDay — číselný WMO kód a příznak dne.
+     * Výstup: URL ikony.
+     * Vedlejší účinky: čte URL službu.
+     */
+    private function conditionIcon(int $nCode, int $nIsDay): string {
+        return $this->imageUrl($this->conditionType($nCode, $nIsDay));
     }
 
-    private function conditionSymbol(int $code, int $isDay): string {
-        return match ($this->conditionType($code, $isDay)) {
+    /**
+     * Vybere symbol počasí podle kódu a denní doby.
+     * Vstupy: $nCode, $nIsDay — číselný WMO kód a příznak dne.
+     * Výstup: emoji.
+     * Vedlejší účinky: bez zápisu.
+     */
+    private function conditionSymbol(int $nCode, int $nIsDay): string {
+        return match ($this->conditionType($nCode, $nIsDay)) {
             'clear' => '☀️',
             'night' => '🌙',
             'partly' => '🌤️',
@@ -239,20 +329,32 @@ class WeatherWidget implements IAPIWidget, IIconWidget {
         };
     }
 
-    private function conditionType(int $code, int $isDay): string {
+    /**
+     * Přiřadí WMO kód typu ikony.
+     * Vstupy: $nCode, $nIsDay — číselný kód a příznak dne.
+     * Výstup: identifikátor typu.
+     * Vedlejší účinky: bez zápisu.
+     */
+    private function conditionType(int $nCode, int $nIsDay): string {
         return match (true) {
-            $code === 0 => $isDay === 1 ? 'clear' : 'night',
-            $code === 1, $code === 2 => $isDay === 1 ? 'partly' : 'night',
-            $code === 3 => 'cloudy',
-            $code === 45, $code === 48 => 'fog',
-            $code >= 51 && $code <= 67, $code >= 80 && $code <= 82 => 'rain',
-            $code >= 71 && $code <= 77, $code === 85, $code === 86 => 'snow',
-            $code >= 95 && $code <= 99 => 'storm',
+            $nCode === 0 => $nIsDay === 1 ? 'clear' : 'night',
+            $nCode === 1, $nCode === 2 => $nIsDay === 1 ? 'partly' : 'night',
+            $nCode === 3 => 'cloudy',
+            $nCode === 45, $nCode === 48 => 'fog',
+            $nCode >= 51 && $nCode <= 67, $nCode >= 80 && $nCode <= 82 => 'rain',
+            $nCode >= 71 && $nCode <= 77, $nCode === 85, $nCode === 86 => 'snow',
+            $nCode >= 95 && $nCode <= 99 => 'storm',
             default => 'unknown',
         };
     }
 
-    private function imageUrl(string $type): string {
-        return $this->url->getAbsoluteURL($this->url->imagePath(Application::APP_ID, 'widget-' . $type . '.png'));
+    /**
+     * Sestaví absolutní cestu k ikoně widgetu.
+     * Vstupy: $sType — identifikátor typu.
+     * Výstup: URL obrázku.
+     * Vedlejší účinky: použije URL službu.
+     */
+    private function imageUrl(string $sType): string {
+        return $this->oUrl->getAbsoluteURL($this->oUrl->imagePath(Application::APP_ID, 'widget-' . $sType . '.png'));
     }
 }

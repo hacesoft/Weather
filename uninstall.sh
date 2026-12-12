@@ -1,18 +1,21 @@
 #!/bin/sh
+# Vývojové odebrání Počasí z Nextcloudu.
+# Předpony: s = text nebo cesta, n = hodnota či stavový kód, b = příznak 0/1.
+# 2026-12-11 / 1.1.1: Dokumentace funkcí a ověření instalačního postupu.
 set -eu
 
-PROJECT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-INFO="$PROJECT_DIR/src/appinfo/info.xml"
-APP_ID="hc_weather"
-if [ -f "$INFO" ]; then
-  FOUND_ID="$(sed -n 's:.*<id>\([^<]*\)</id>.*:\1:p' "$INFO" | head -n 1)"
-  [ -z "$FOUND_ID" ] || APP_ID="$FOUND_ID"
+sProjectDir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+sInfo="$sProjectDir/src/appinfo/info.xml"
+sAppId="hc_weather"
+if [ -f "$sInfo" ]; then
+  sFoundId="$(sed -n 's:.*<id>\([^<]*\)</id>.*:\1:p' "$sInfo" | head -n 1)"
+  [ "$sFoundId" = "$sAppId" ] || { echo "ERROR: Unexpected Weather app id in info.xml" >&2; exit 1; }
 fi
 
-PURGE_SETTINGS=0
+bPurgeSettings=0
 case "${1:-}" in
   "") ;;
-  --purge-settings) PURGE_SETTINGS=1 ;;
+  --purge-settings) bPurgeSettings=1 ;;
   -h|--help)
     echo "Usage: sudo sh uninstall.sh [--purge-settings]"
     echo "Without --purge-settings the application code is removed but Weather settings are kept for a later reinstall."
@@ -22,83 +25,86 @@ case "${1:-}" in
   *) echo "ERROR: Unknown option: $1" >&2; exit 1 ;;
 esac
 
+# Vypíše zprávu o průběhu.
+# Vstupy: text z argumentů. Výstup: kód výpisu.
+# Vedlejší účinky: zapisuje na stdout.
 say(){ printf '%s\n' "$*"; }
+# Ukončí neúspěšnou odinstalaci.
+# Vstupy: text chyby. Výstup: ukončí proces s kódem 1.
+# Vedlejší účinky: zapisuje na stderr.
 die(){ printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "Run with: sudo sh uninstall.sh"
 chmod 755 "$0" 2>/dev/null || true
 command -v docker >/dev/null 2>&1 || die "Docker was not found."
 
+# Zjistí dostupnost OCC v kontejneru.
+# Vstupy: název kontejneru v $1. Výstup: 0 pokud OCC existuje, jinak nenulový kód.
+# Vedlejší účinky: volá Docker.
 container_has_occ(){ docker exec "$1" sh -c 'test -f /var/www/html/occ' >/dev/null 2>&1; }
-WEB_CONTAINER=""
-CRON_CONTAINER=""
-if docker ps --format '{{.Names}}' | grep -qx 'nextcloud-app' && container_has_occ nextcloud-app; then WEB_CONTAINER=nextcloud-app; fi
-if docker ps --format '{{.Names}}' | grep -qx 'nextcloud-cron' && container_has_occ nextcloud-cron; then CRON_CONTAINER=nextcloud-cron; fi
-if [ -z "$WEB_CONTAINER" ]; then
-  for c in $(docker ps --format '{{.Names}}' | grep -Ei 'nextcloud' || true); do
-    case "$c" in *cron*) continue;; esac
-    if container_has_occ "$c"; then WEB_CONTAINER="$c"; break; fi
+sWebContainer=""
+sCronContainer=""
+if docker ps --format '{{.Names}}' | grep -qx 'nextcloud-app' && container_has_occ nextcloud-app; then sWebContainer=nextcloud-app; fi
+if docker ps --format '{{.Names}}' | grep -qx 'nextcloud-cron' && container_has_occ nextcloud-cron; then sCronContainer=nextcloud-cron; fi
+if [ -z "$sWebContainer" ]; then
+  for sContainer in $(docker ps --format '{{.Names}}' | grep -Ei 'nextcloud' || true); do
+    case "$sContainer" in *cron*) continue;; esac
+    if container_has_occ "$sContainer"; then sWebContainer="$sContainer"; break; fi
   done
 fi
-if [ -z "$CRON_CONTAINER" ]; then
-  for c in $(docker ps --format '{{.Names}}' | grep -Ei 'nextcloud.*cron|cron.*nextcloud' || true); do
-    if container_has_occ "$c"; then CRON_CONTAINER="$c"; break; fi
+if [ -z "$sCronContainer" ]; then
+  for sContainer in $(docker ps --format '{{.Names}}' | grep -Ei 'nextcloud.*cron|cron.*nextcloud' || true); do
+    if container_has_occ "$sContainer"; then sCronContainer="$sContainer"; break; fi
   done
 fi
-[ -n "$WEB_CONTAINER" ] || die "Could not find the Nextcloud web container."
+[ -n "$sWebContainer" ] || die "Could not find the Nextcloud web container."
 
-say "Nextcloud web container: $WEB_CONTAINER"
-[ -n "$CRON_CONTAINER" ] && say "Nextcloud cron container: $CRON_CONTAINER"
-say "Application: $APP_ID"
+say "Nextcloud web container: $sWebContainer"
+[ -n "$sCronContainer" ] && say "Nextcloud cron container: $sCronContainer"
+say "Application: $sAppId"
 
 # Disable first. It is safe when the app is already disabled or absent.
-if docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ app:list --enabled 2>/dev/null | grep -q -- "- $APP_ID:"; then
-  say "Disabling $APP_ID..."
-  docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ app:disable "$APP_ID"
+if docker exec -u www-data "$sWebContainer" php /var/www/html/occ app:list --enabled 2>/dev/null | grep -q -- "- $sAppId:"; then
+  say "Disabling $sAppId..."
+  docker exec -u www-data "$sWebContainer" php /var/www/html/occ app:disable "$sAppId"
 else
-  say "$APP_ID is already disabled or not registered."
+  say "$sAppId is already disabled or not registered."
 fi
 
-if [ "$PURGE_SETTINGS" -eq 1 ]; then
+if [ "$bPurgeSettings" -eq 1 ]; then
   say "Removing administrator settings..."
-  docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ config:app:delete "$APP_ID" >/dev/null 2>&1 || true
-
+  # Výslovný režim purge smaže jen konfigurační hodnoty Počasí.
+  docker exec -u www-data "$sWebContainer" php /var/www/html/occ config:app:delete "$sAppId"
   say "Removing per-user Weather settings..."
-  USERS="$(docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ user:list --output=json 2>/dev/null | php -r '$j=json_decode(stream_get_contents(STDIN),true); if(is_array($j)){foreach(array_keys($j) as $u) echo $u,"\n";}' 2>/dev/null || true)"
-  KEYS="location_mode location_name latitude longitude timezone saved_locations widget_fields"
-  if [ -n "$USERS" ]; then
-    printf '%s\n' "$USERS" | while IFS= read -r uid; do
-      [ -n "$uid" ] || continue
-      for key in $KEYS; do
-        docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ config:user:delete "$uid" "$APP_ID" "$key" >/dev/null 2>&1 || true
-      done
-    done
-  fi
+  docker exec -u www-data "$sWebContainer" php -r '
+      require "/var/www/html/lib/base.php";
+      \OC::$server->get(\OCP\IConfig::class)->deleteAppFromAllUsers($argv[1]);
+  ' "$sAppId"
 fi
 
-TARGET="/var/www/html/custom_apps/$APP_ID"
+sTarget="/var/www/html/custom_apps/$sAppId"
 say "Removing application files..."
-docker exec "$WEB_CONTAINER" rm -rf "$TARGET" "$TARGET.new" /var/www/html/custom_apps/${APP_ID}.backup-* >/dev/null 2>&1 || true
-if [ -n "$CRON_CONTAINER" ] && [ "$CRON_CONTAINER" != "$WEB_CONTAINER" ]; then
-  docker exec "$CRON_CONTAINER" rm -rf "$TARGET" "$TARGET.new" /var/www/html/custom_apps/${APP_ID}.backup-* >/dev/null 2>&1 || true
+docker exec "$sWebContainer" rm -rf "$sTarget" "$sTarget.new" >/dev/null 2>&1 || true
+if [ -n "$sCronContainer" ] && [ "$sCronContainer" != "$sWebContainer" ]; then
+  docker exec "$sCronContainer" rm -rf "$sTarget" "$sTarget.new" >/dev/null 2>&1 || true
 fi
 
 # Clear web PHP OPcache after removing PHP classes.
 say "Restarting Nextcloud web container..."
-docker restart "$WEB_CONTAINER" >/dev/null
-READY=0; i=0
-while [ "$i" -lt 60 ]; do
-  if docker exec -u www-data "$WEB_CONTAINER" php /var/www/html/occ status >/dev/null 2>&1; then READY=1; break; fi
-  i=$((i+1)); sleep 2
+docker restart "$sWebContainer" >/dev/null
+bReady=0; nAttempt=0
+while [ "$nAttempt" -lt 60 ]; do
+  if docker exec -u www-data "$sWebContainer" php /var/www/html/occ status >/dev/null 2>&1; then bReady=1; break; fi
+  nAttempt=$((nAttempt + 1)); sleep 2
 done
-[ "$READY" -eq 1 ] || die "Nextcloud web container did not become ready after restart."
+[ "$bReady" -eq 1 ] || die "Nextcloud web container did not become ready after restart."
 
-if docker exec "$WEB_CONTAINER" sh -c "test -e '$TARGET'"; then
-  die "Application directory still exists: $TARGET"
+if docker exec "$sWebContainer" sh -c "test -e '$sTarget'"; then
+  die "Application directory still exists: $sTarget"
 fi
 
 say "Uninstall finished successfully."
-if [ "$PURGE_SETTINGS" -eq 0 ]; then
+if [ "$bPurgeSettings" -eq 0 ]; then
   say "Weather settings were preserved. For a complete cleanup use: sudo sh uninstall.sh --purge-settings"
 else
   say "Application code and Weather settings were removed."

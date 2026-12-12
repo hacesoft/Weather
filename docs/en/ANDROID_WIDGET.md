@@ -3,11 +3,11 @@
 
 # Weather on the Android home screen
 
-Version 1.0.1 supplies an overview to the existing Dashboard widget in the Nextcloud Android app. The first data row, beside the current temperature, includes the server Weather app version that supplies the data. It does not require a separate Android app.
+Weather supplies an overview to the existing Dashboard widget in the Nextcloud Android app. The first data row, beside the current temperature, includes the server Weather app version that supplies the data. It does not require a separate Android app.
 
 ## Appearance
 
-The widget shows current conditions, the app version, up to four hourly forecast items, and short summaries for today and tomorrow with high and low temperatures. Each item includes a weather symbol in its text and also supplies an image icon to Android. On some phones the Nextcloud client displays generic grey silhouettes instead of item images. On one test phone, an image also appeared alongside the wrong forecast row, so the text symbol is the reliable condition cue. Tapping an item opens Weather on its overview. How many rows are visible depends on the widget's size; smaller widgets can scroll. Android and the Nextcloud client control the widget background and height; reducing its height on the home screen removes the empty lower area.
+The widget shows current conditions, the app version, up to four hourly forecast items, and short summaries for today and tomorrow with high and low temperatures. Each item includes a weather symbol in its text and also supplies an image icon to Android. On some phones the Nextcloud client displays generic grey silhouettes instead of item images. Tapping an item opens Weather on its overview. How many rows are visible depends on the widget's size; smaller widgets can scroll. Android and the Nextcloud client control the widget background and height; reducing its height on the home screen removes the empty lower area.
 
 The server can supply more items and values in each title and subtitle. The Android client does not accept a custom layout template through this API; a fully custom graphical card requires a separate Android widget that reads Weather data.
 
@@ -15,7 +15,7 @@ A manually configured place is used directly. When Weather is set to device loca
 
 ## Try it
 
-1. Install Weather 1.0.1 on Nextcloud with the Dashboard app enabled.
+1. Install Weather on Nextcloud with the Dashboard app enabled.
 2. Sign in to the same instance with the Nextcloud Android app.
 3. Long press the home screen, choose Widgets, add the Nextcloud Dashboard widget, and select Weather in its configuration.
 4. Resize the widget to show more hours. Tapping a row opens the full Weather app.

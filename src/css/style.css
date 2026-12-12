@@ -1,3 +1,9 @@
+/* 2026-12-11 / 1.1.9: Čitelné odkazy na zdroje předpovědi a mapových dat. */
+/* 2026-12-11 / 1.1.7: Tlačítka vrstev a jejich obrysy zůstávají uvnitř sloupce nabídky. */
+/* 2026-12-11 / 1.1.6: Nástroje a nastavení vrstev v postranní nabídce. */
+/* 2026-12-11 / 1.1.5: Dotykové ouško nabídky a odsazení ovládání mapy. */
+/* 2026-12-11 / 1.1.4: Oddělené pozice paletek a zobrazení jedné paletky na malé ploše. */
+/* 2026-12-11 / 1.1.3: Levé ouško, průsvitná hlavička a plovoucí detaily. Předpony proměnných se v CSS nepoužívají. */
 /* HC Weather 1.0.1 – Shared App Core location follow + unified map UI */
 .wp-app,.wp-app *,.wp-app *::before,.wp-app *::after{box-sizing:border-box}
 .wp-app{--wp-page-pad:clamp(8px,1.6vw,22px);--wp-vv-height:100dvh;--wp-vv-width:100vw;--wp-vv-top:0px;--wp-vv-left:0px;width:100%;max-width:none;min-width:0;min-height:0;height:calc(var(--wp-vv-height,100dvh) - 50px);max-height:calc(100dvh - 50px);overflow:auto;padding:max(var(--wp-page-pad),env(safe-area-inset-top)) max(var(--wp-page-pad),env(safe-area-inset-right)) max(calc(var(--wp-page-pad) + 18px),env(safe-area-inset-bottom)) max(var(--wp-page-pad),env(safe-area-inset-left));margin:0;scrollbar-gutter:stable;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -79,13 +85,12 @@
 
 /* v0.15.0 interactive map selection and provider controls */
 .wp-app .wp-picked-marker{position:absolute;z-index:8;transform:translate(-50%,-100%);font-size:25px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));pointer-events:none}
-.wp-app .wp-map-click-card{position:absolute;z-index:10;right:10px;top:10px;width:min(390px,calc(100% - 20px));display:grid;gap:6px;padding:9px 10px;border-radius:11px;background:color-mix(in srgb,var(--color-main-background) 92%,transparent);box-shadow:0 4px 18px rgba(0,0,0,.22);backdrop-filter:blur(8px);cursor:default;touch-action:auto}
-.wp-app .wp-map-click-card>small{opacity:.72}.wp-app .wp-map-pick-switch{display:flex;gap:5px;overflow-x:auto}.wp-app .wp-map-pick-switch button{min-height:32px!important;padding:4px 8px!important;border-radius:999px!important;white-space:nowrap}.wp-app .wp-map-pick-switch button.active{background:var(--color-primary-element)!important;color:var(--color-primary-element-text)!important}.wp-app .wp-map-pick-weather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.wp-app .wp-map-pick-weather span{padding:5px 7px;border-radius:7px;background:var(--color-background-hover);font-size:11px}.wp-app .wp-map-click-card.wp-loading-inline{opacity:.7;pointer-events:none}
+.wp-app .wp-map-pick-switch{display:flex;gap:5px;overflow-x:auto}.wp-app .wp-map-pick-switch button{min-height:32px!important;padding:4px 8px!important;border-radius:999px!important;white-space:nowrap}.wp-app .wp-map-pick-switch button.active{background:var(--color-primary-element)!important;color:var(--color-primary-element-text)!important}.wp-app .wp-map-pick-weather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.wp-app .wp-map-pick-weather span{padding:5px 7px;border-radius:7px;background:var(--color-background-hover);font-size:11px}
 .wp-app .wp-admin-mapy{margin-top:14px;padding-top:12px;border-top:1px solid var(--color-border);display:grid;gap:8px}.wp-app .wp-admin-mapy label{display:grid;gap:5px}.wp-app .wp-admin-mapy .wp-checkbox{display:flex;align-items:center;gap:7px}.wp-app .wp-admin-mapy input[type=password]{width:min(100%,520px)}
-@media(max-width:760px){.wp-app .wp-map-click-card{left:6px;right:6px;top:6px;width:auto;max-height:52%;overflow:auto}.wp-app .wp-map-pick-weather{grid-template-columns:1fr 1fr}.wp-app .wp-map-tools{overflow-x:auto;padding-bottom:3px}.wp-app .wp-map-tools select{min-width:140px;flex:0 0 auto}}
-@media(max-width:360px){.wp-app .wp-map-pick-weather{grid-template-columns:1fr}.wp-app .wp-map-click-card{font-size:12px}}
+@media(max-width:760px){.wp-app .wp-map-pick-weather{grid-template-columns:1fr 1fr}.wp-app .wp-map-tools{overflow-x:auto;padding-bottom:3px}.wp-app .wp-map-tools select{min-width:140px;flex:0 0 auto}}
+@media(max-width:360px){.wp-app .wp-map-pick-weather{grid-template-columns:1fr}}
 
-.wp-app .wp-map-attribution{position:absolute;z-index:9;right:6px;bottom:5px;max-width:70%;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--color-main-background) 78%,transparent);font-size:9px;line-height:1.2;pointer-events:auto}.wp-app .wp-map-attribution a{color:inherit!important;text-decoration:none!important}.wp-app .wp-map-click-card:not([hidden])~.wp-map-attribution{opacity:.75}
+.wp-app .wp-map-attribution{position:absolute;z-index:9;right:6px;bottom:5px;max-width:70%;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--color-main-background) 78%,transparent);font-size:9px;line-height:1.2;pointer-events:auto}.wp-app .wp-map-attribution a{color:inherit!important;text-decoration:none!important}
 
 
 /* v0.15.0 – taller desktop forecast and mobile viewport/zoom hardening */
@@ -943,7 +948,7 @@
 
 
 /* v0.15.0 UI cleanup for Core Maps integration.
-   Weather keeps only app-specific controls; Core owns zoom/home/GPS controls inside the map. */
+   Integrace zachovává vlastní ovládání mapy Počasí. */
 .wp-app .wp-section-title-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wp-app .wp-section-title-actions h3{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
 .wp-app .wp-title-play{display:inline-flex!important;align-items:center;gap:6px;min-height:32px!important;padding:5px 10px!important;border-radius:9px!important;font-size:13px!important;line-height:1.2!important;white-space:nowrap}
@@ -1013,7 +1018,7 @@
   opacity:0!important;
   visibility:hidden!important;
 }
-/* Weather disables all non-control Core map chrome for now; zoom/home/GPS buttons remain visible. */
+/* Počasí si vykresluje vlastní mapové ovládání. */
 .wp-app .wp-weather-map > [class^="hc-shared-app-core-map__"]:not(.hc-shared-app-core-map__controls),
 .wp-app .wp-weather-map > [class*=" hc-shared-app-core-map__"]:not(.hc-shared-app-core-map__controls),
 .wp-app .wp-weather-map > [data-core-map-compass-overlay],
@@ -1608,19 +1613,8 @@
   .wp-app .wp-map-follow{flex:0 0 auto!important;min-width:auto!important;}
 }
 
-/* Map navigation and timeline stay on the map; phone navigation opens on demand. */
-#wp-app #wp-mobile-nav{display:contents}
-#wp-app #wp-mobile-menu{display:none}
-#wp-app #wp-mobile-nav-backdrop{display:none}
-#wp-app #wp-mobile-nav-backdrop[hidden]{display:none!important}
+/* Časová osa zůstává u mapy. */
 #wp-app .wp-map-headline-controls:empty{display:none!important}
-#wp-app #wp-weather-map > .wp-map-layer-switch{
-  position:absolute!important;z-index:40!important;top:9px;left:9px;
-  display:flex!important;width:max-content;max-width:calc(100% - 135px)!important;
-  padding:4px!important;overflow-x:auto!important;flex-wrap:nowrap!important;
-  border-radius:10px;background:color-mix(in srgb,var(--color-main-background) 88%,transparent);
-  box-shadow:0 2px 10px #0005;
-}
 #wp-app #wp-weather-map > .wp-layer-controls:not([hidden]){
   position:absolute!important;z-index:40!important;left:8px;right:8px;bottom:8px;
   display:flex!important;width:auto!important;max-width:none!important;min-width:0!important;
@@ -1628,19 +1622,6 @@
   border-radius:10px;background:color-mix(in srgb,var(--color-main-background) 90%,transparent);
 }
 #wp-app #wp-weather-map > .wp-layer-controls .wp-map-timeline{flex:1 1 180px!important;min-width:90px!important;max-width:none!important;margin:0!important}
-#wp-app #wp-map-options-toggle{
-  position:absolute!important;z-index:42!important;right:8px;top:62px;display:grid!important;place-items:center;
-  width:38px;min-width:38px!important;height:38px;min-height:38px!important;padding:0!important;
-  border-radius:9px;background:var(--color-main-background);box-shadow:0 2px 8px #0006;
-}
-#wp-app #wp-map-options.wp-provider-tools{display:none!important}
-#wp-app #wp-map-options.wp-provider-tools.is-open{
-  position:absolute!important;z-index:43!important;top:105px;right:8px;
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;width:min(230px,calc(100% - 16px))!important;
-  margin:0!important;padding:9px!important;overflow:visible!important;border-radius:10px;
-  background:var(--color-main-background);box-shadow:0 6px 22px #0007;
-}
-#wp-app #wp-map-options select{max-width:100%!important}
 #wp-app #wp-weather-map .hc-shared-app-core-map__controls{
   width:max-content!important;max-width:fit-content!important;min-width:0!important;
   background:transparent!important;box-shadow:none!important;
@@ -1649,22 +1630,9 @@
   #wp-app > .wp-header{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:6px!important;padding:5px 8px!important;min-height:56px!important}
   #wp-app .wp-brand{min-width:0!important;flex:1 1 0!important}
   #wp-app .wp-brand p{max-width:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #wp-app #wp-mobile-menu{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;min-height:44px!important;font-size:22px}
-  #wp-app #wp-mobile-nav{
-    display:flex!important;position:fixed!important;z-index:10012!important;top:var(--header-height,50px);left:0;bottom:0;
-    width:min(320px,calc(100vw - 44px))!important;padding:18px!important;overflow-y:auto!important;
-    flex-direction:column!important;gap:20px!important;background:var(--color-main-background)!important;
-    border-right:1px solid var(--color-border)!important;transform:translateX(-110%);transition:transform .2s ease;
-  }
-  #wp-app #wp-mobile-nav.is-open{transform:translateX(0)}
-  #wp-app #wp-mobile-nav .wp-tabs{display:flex!important;flex-direction:column!important;align-items:stretch!important;order:0!important;width:100%!important;flex:none!important;overflow:visible!important}
-  #wp-app #wp-mobile-nav .wp-header-actions{display:flex!important;flex-direction:column!important;width:100%!important;align-items:stretch!important}
-  #wp-app #wp-mobile-nav-backdrop:not([hidden]){display:block;position:fixed;z-index:10011;inset:var(--header-height,50px) 0 0;width:100%;border:0;background:#0008}
   #wp-app #wp-tab-weather-map .wp-map-headline{display:none!important}
   #wp-app #wp-tab-weather-map > .wp-weather-map-section{padding:4px!important;gap:4px!important}
   #wp-app #wp-weather-map.wp-unified-weather-map{flex:1 0 55svh!important;min-height:300px!important;height:100%!important;max-height:none!important}
-  #wp-app #wp-weather-map > .wp-map-layer-switch{max-width:calc(100% - 62px)!important;gap:3px!important}
-  #wp-app #wp-weather-map > .wp-map-layer-switch button{min-height:38px!important;padding:5px 7px!important;font-size:12px!important}
   #wp-app #wp-weather-map > .wp-layer-controls:not([hidden]){bottom:5px;left:5px;right:5px;padding:5px!important}
   #wp-app #wp-weather-map > .wp-layer-controls .wp-map-timeline{display:flex!important;flex:1 1 140px!important;gap:4px!important}
   #wp-app #wp-weather-map > .wp-layer-controls .wp-map-timeline .wp-muted{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
@@ -1672,30 +1640,9 @@
 
 /* The pick card is mounted before a point is selected. Its display rule must
    respect the hidden attribute; otherwise the empty card looks like a dark bar. */
-#wp-app #wp-weather-map .wp-map-click-card[hidden],
 #wp-app #wp-weather-map .wp-picked-marker[hidden]{display:none!important}
-#wp-app #wp-weather-map .wp-map-pick-heading{display:flex;align-items:flex-start;gap:6px;min-width:0}
-#wp-app #wp-weather-map .wp-map-pick-heading .wp-map-pick-switch{flex:1 1 auto;min-width:0}
-#wp-app #wp-weather-map .wp-map-pick-close{flex:0 0 34px;min-width:34px;min-height:34px;padding:0!important;font-size:22px;line-height:1;border-radius:8px}
-
-/* Compact floating navigation, anchored to the Weather header. */
-@media(max-width:760px){
-  #wp-app > .wp-header{position:relative!important;z-index:10012!important}
-  #wp-app #wp-mobile-nav{
-    position:absolute!important;top:calc(100% + 4px)!important;right:4px!important;left:auto!important;bottom:auto!important;
-    width:min(280px,calc(100% - 8px))!important;max-height:min(420px,calc(var(--wp-vv-height,100dvh) - 100px))!important;
-    padding:10px!important;gap:8px!important;overflow:auto!important;
-    border:1px solid var(--color-border)!important;border-radius:12px!important;
-    box-shadow:0 10px 32px #0008!important;transform:translateY(-8px)!important;
-    opacity:0;visibility:hidden;pointer-events:none;
-  }
-  #wp-app #wp-mobile-nav.is-open{transform:none!important;opacity:1;visibility:visible;pointer-events:auto}
-  #wp-app #wp-mobile-nav .wp-tabs{gap:4px!important;padding:0 0 8px!important;border-bottom:1px solid var(--color-border)}
-  #wp-app #wp-mobile-nav .wp-tabs button,
-  #wp-app #wp-mobile-nav .wp-header-actions button{flex:0 0 auto!important;width:100%!important;min-height:44px!important;height:auto!important;text-align:left!important;padding:8px 12px!important}
-  #wp-app #wp-mobile-nav .wp-header-actions{gap:4px!important}
-  #wp-app #wp-settings-overlay{z-index:10020!important}
-}
+#wp-app #wp-map-point-window .wp-map-pick-heading{display:flex;align-items:flex-start;gap:6px;min-width:0}
+#wp-app #wp-map-point-window .wp-map-pick-heading .wp-map-pick-switch{flex:1 1 auto;min-width:0}
 
 /* 0.17.14: the phone header has a dedicated right-hand menu cell. */
 .wp-app .wp-detail-toggle{display:none}
@@ -1709,11 +1656,6 @@
     grid-column:1!important;grid-row:1!important;width:auto!important;max-width:100%!important;
     min-width:0!important;order:0!important;flex:none!important;
   }
-  #wp-app > .wp-header > #wp-mobile-menu{
-    grid-column:2!important;grid-row:1!important;justify-self:end!important;
-    width:44px!important;min-width:44px!important;margin:0!important;order:0!important;
-  }
-  #wp-app > .wp-header > #wp-mobile-nav{grid-column:1/-1!important;grid-row:1!important}
   #wp-app #wp-tab-weather-map > .wp-weather-map-section{
     height:100%!important;min-height:0!important;overflow:auto!important;
   }
@@ -1767,44 +1709,15 @@
     grid-column:3!important;grid-row:1!important;white-space:nowrap!important;
     font-size:10px!important;max-width:92px!important;overflow:hidden!important;text-overflow:ellipsis!important;
   }
-  #wp-app #wp-weather-map > .wp-layer-controls .wp-wind-levels{
-    grid-column:1/-1!important;grid-row:2!important;width:100%!important;
-    min-width:0!important;max-width:100%!important;padding:0!important;
-  }
   #wp-app #wp-weather-map > .wp-layer-controls .wp-wind-levels button{min-height:32px!important;padding:3px 8px!important}
 }
 @media(max-width:760px) and (max-height:500px){
   #wp-app #wp-weather-map.wp-unified-weather-map{min-height:160px!important}
 }
 
-/* 0.17.18: Mobile map controls are compact; tendencies open over the map. */
-#wp-app #wp-weather-map .wp-compact-tools-toggle,
-#wp-app #wp-weather-map #wp-map-tendency-toggle{display:none!important}
+/* 0.17.18: Mobilní ovládání časové osy je sbalitelné. */
+#wp-app #wp-weather-map .wp-compact-tools-toggle{display:none!important}
 @media (max-width:760px), (orientation:landscape) and (max-height:620px) and (max-width:980px){
-  #wp-app #wp-tab-weather-map > .wp-weather-map-section{position:relative!important}
-  #wp-app #wp-weather-map > #wp-map-tendency-toggle:not([hidden]){
-    display:grid!important;position:absolute!important;z-index:51!important;
-    left:9px;top:67px;place-items:center;
-    width:42px;min-width:42px!important;height:42px;min-height:42px!important;
-    border-radius:12px;border:1px solid var(--color-border);
-    background:var(--color-main-background);box-shadow:0 2px 10px #0006;
-    font-size:20px!important;padding:0!important;
-  }
-  #wp-app #wp-weather-map > #wp-map-tendency-toggle[aria-expanded="true"]{
-    outline:2px solid var(--color-primary-element);outline-offset:1px;
-  }
-  #wp-app #wp-tab-weather-map > .wp-weather-map-section > .wp-map-layer-detail[hidden]{display:none!important}
-  #wp-app #wp-tab-weather-map > .wp-weather-map-section > .wp-map-layer-detail:not([hidden]){
-    display:none!important;position:absolute!important;z-index:51!important;
-    left:7px;right:7px;bottom:58px;
-    width:auto!important;max-height:min(38svh,290px);
-    overflow:auto!important;overscroll-behavior:contain;
-    padding:9px!important;border:1px solid var(--color-border)!important;
-    border-radius:12px;background:var(--color-main-background)!important;
-    box-shadow:0 5px 22px #0009!important;
-  }
-  #wp-app #wp-tab-weather-map > .wp-weather-map-section > .wp-map-layer-detail.is-floating-open:not([hidden]){display:block!important}
-  #wp-app #wp-tab-weather-map > .wp-weather-map-section:has(#wp-weather-map > .wp-layer-controls.is-expanded:not([hidden])) > .wp-map-layer-detail.is-floating-open:not([hidden]){bottom:110px}
   #wp-app #wp-weather-map > .wp-layer-controls:not([hidden]):not(.is-expanded){
     display:flex!important;align-items:center!important;gap:5px!important;
     left:7px!important;right:auto!important;bottom:7px!important;
@@ -1813,8 +1726,7 @@
     box-shadow:none!important;
   }
   #wp-app #wp-weather-map > .wp-layer-controls:not(.is-expanded) .wp-map-timeline,
-  #wp-app #wp-weather-map > .wp-layer-controls:not(.is-expanded) .wp-map-time,
-  #wp-app #wp-weather-map > .wp-layer-controls:not(.is-expanded) .wp-wind-levels{display:none!important}
+  #wp-app #wp-weather-map > .wp-layer-controls:not(.is-expanded) .wp-map-time{display:none!important}
   #wp-app #wp-weather-map > .wp-layer-controls .wp-compact-tools-toggle{
     display:grid!important;place-items:center;order:2;
     width:38px!important;min-width:38px!important;height:38px!important;
@@ -1850,10 +1762,6 @@
     max-width:72px!important;white-space:nowrap!important;
     overflow:hidden;text-overflow:ellipsis;font-size:10px!important;
   }
-  #wp-app #wp-weather-map > .wp-layer-controls.is-expanded .wp-wind-levels{
-    display:flex!important;grid-row:2!important;grid-column:1/-1!important;
-    width:100%!important;overflow-x:auto!important;
-  }
 }
 
 /* ALADIN uses the existing Core map viewport and Weather's own forecast canvas. */
@@ -1872,6 +1780,503 @@
 @media (max-width:760px), (orientation:landscape) and (max-height:620px) and (max-width:980px){
   #wp-app #wp-weather-map > .wp-layer-controls[data-layer-controls="aladin"]:not(.is-expanded) .wp-aladin-metrics{display:none!important}
   #wp-app #wp-weather-map > .wp-layer-controls[data-layer-controls="aladin"].is-expanded .wp-aladin-metrics{display:flex!important;grid-row:2!important;grid-column:1/-1!important;overflow-x:auto}
-  #wp-app .wp-aladin-detail{display:none!important}
-  #wp-app .wp-aladin-detail.is-floating-open:not([hidden]){display:flex!important}
+}
+
+
+/* 2026-12-03: Sjednocené skupiny nastavení. Bez proměnných aplikace; barvy a kontrast dědí motiv Nextcloudu. */
+.hc-app-settings-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start;min-width:0}
+.hc-app-settings-group{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--color-border,#777);border-radius:var(--border-radius-large,12px);background:var(--color-main-background);align-content:start;margin:0}
+.hc-app-settings-group h3{margin:0;font-size:1.04rem;line-height:1.4;font-weight:650}
+.hc-app-settings-group small,.hc-app-settings-status{font-size:.875rem;line-height:1.45;color:var(--color-text-maxcontrast);overflow-wrap:anywhere}
+.hc-app-settings-fields{display:grid;gap:8px;min-width:0}
+.hc-app-settings-fields .hc-shared-app-core-form__field{min-width:0;margin:0}
+.hc-app-settings-fields .hc-shared-app-core-form__field:not(.hc-shared-app-core-form__field--checkbox){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.hc-app-settings-fields .hc-shared-app-core-form__field--checkbox{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px}
+.hc-app-settings-group .hc-shared-app-core-form__field label{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hc-app-settings-fields select,.hc-app-settings-fields input:not([type=checkbox]){width:100%;max-width:100%;min-width:0;min-height:36px;margin:0;box-sizing:border-box}
+.hc-app-settings-group .hc-app-settings-check{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;margin:0;line-height:1.4;cursor:pointer}
+.hc-app-settings-group input[type=checkbox]{width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;accent-color:var(--color-primary-element,#0082c9)}
+.hc-app-settings-status:empty{display:none}
+
+
+/* 2026-12-03: kompaktní karty v záložkách, samostatné skupiny výchozí polohy a mapových služeb. */
+#wp-app #wp-settings-overlay .wp-modal{width:min(840px,100%);max-width:100%}
+#wp-app #wp-settings-overlay .wp-settings-tabs{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;padding:8px 12px;border-bottom:1px solid var(--color-border)}
+#wp-app #wp-settings-overlay .wp-settings-tabs button{margin:0;min-height:36px;border-radius:var(--border-radius,8px)!important}
+#wp-app #wp-settings-overlay .wp-settings-tabs button[hidden],#wp-app #wp-settings-overlay .wp-settings-pane[hidden]{display:none!important}
+#wp-app #wp-settings-overlay .wp-settings-pane:not([hidden]){display:grid;gap:12px;min-width:0;align-items:start}
+#wp-app #wp-settings-overlay .wp-settings-section{display:grid;gap:10px;min-width:0;padding:14px;margin:0;background:var(--color-main-background);border:1px solid var(--color-border);border-radius:var(--border-radius-large,12px)}
+#wp-app #wp-settings-overlay .wp-settings-section h3{margin:0;font-size:1.04rem;font-weight:650;line-height:1.4}
+#wp-app #wp-settings-overlay .wp-settings-section p,#wp-app #wp-settings-overlay .wp-settings-section small{margin:0;line-height:1.45;overflow-wrap:anywhere}
+#wp-app #wp-settings-overlay .wp-radio,#wp-app #wp-settings-overlay .wp-checkbox,#wp-app #wp-settings-overlay .wp-checkbox-grid label{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;margin:0;line-height:1.4}
+#wp-app #wp-settings-overlay .wp-radio input,#wp-app #wp-settings-overlay .wp-checkbox input,#wp-app #wp-settings-overlay .wp-checkbox-grid input{width:18px;min-width:18px;height:18px;min-height:18px;margin:1px 0 0}
+#wp-app #wp-settings-overlay .wp-admin-grid,#wp-app #wp-settings-overlay .wp-checkbox-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+#wp-app #wp-settings-overlay .wp-admin-grid label,#wp-app #wp-settings-overlay .wp-admin-search label,#wp-app #wp-settings-overlay .wp-admin-mapy label:not(.wp-checkbox){display:grid;gap:4px;min-width:0;margin:0}
+#wp-app #wp-settings-overlay .wp-admin-grid input,#wp-app #wp-settings-overlay .wp-admin-search input,#wp-app #wp-settings-overlay .wp-admin-mapy input:not([type=checkbox]){width:100%;max-width:100%;min-width:0;min-height:36px;box-sizing:border-box;margin:0}
+
+/* 2026-12-11 / 1.1.0: Ovládání a legenda synoptické vrstvy. Bez proměnných. */
+#wp-app #wp-synoptic-canvas { z-index: 4; }
+#wp-app #wp-synoptic-canvas[hidden],
+#wp-app .wp-synoptic-detail[hidden] { display: none !important; }
+#wp-app .wp-synoptic-options,
+#wp-app .wp-synoptic-detail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+}
+#wp-app .wp-synoptic-options label { white-space: nowrap; }
+#wp-app .wp-synoptic-detail { font-size: 12px; }
+#wp-app .wp-synoptic-temperature { color: #b15b17; }
+#wp-app .wp-synoptic-pressure { color: #8156c0; }
+#wp-app .wp-synoptic-cold { color: #267be4; }
+#wp-app .wp-synoptic-warm { color: #dc4156; }
+@media (max-width:760px), (orientation:landscape) and (max-height:620px) and (max-width:980px) {
+    #wp-app #wp-weather-map > .wp-layer-controls:not(.is-expanded) .wp-synoptic-options { display: none !important; }
+    #wp-app #wp-weather-map > .wp-layer-controls.is-expanded .wp-synoptic-options {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+/* 2026-12-11 / 1.1.0: Mobilní nastavení a About pod hlavičkou Nextcloudu. */
+@media (max-width:760px), (orientation:landscape) and (max-height:620px) {
+    #wp-app #wp-settings-overlay {
+        top: max(var(--wp-vv-top, 0px), var(--header-height, 50px));
+        height: calc(var(--wp-vv-height, 100dvh) - max(0px, var(--header-height, 50px) - var(--wp-vv-top, 0px)));
+    }
+    #wp-app #wp-settings-overlay .wp-modal {
+        height: 100% !important;
+        max-height: 100% !important;
+    }
+}
+
+
+/* 2026-12-11 / 1.1.3: Levá nabídka pod hlavičkou a ouško na hraně panelu. */
+#wp-app > .wp-header.hc-shared-app-core-layout__header {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto !important;
+  align-items: center;
+}
+#wp-app #wp-weather-menu-dock {
+  --wp-menu-ear-width: 32px;
+  --wp-menu-width: min(260px, calc(var(--wp-vv-width, 100vw) - var(--wp-menu-ear-width) - 16px));
+  position: fixed;
+  top: var(--wp-menu-top, var(--header-height, 50px));
+  left: var(--wp-menu-left, 0px);
+  width: calc(var(--wp-menu-width) + var(--wp-menu-ear-width));
+  height: var(--wp-menu-height, calc(100dvh - var(--header-height, 50px)));
+  z-index: 10012;
+  overflow: hidden;
+  pointer-events: none;
+}
+#wp-app .wp-weather-menu-rail {
+  position: relative;
+  height: 100%;
+  transform: translateX(calc(-1 * var(--wp-menu-width)));
+  transition: transform .21s ease;
+}
+#wp-app #wp-weather-menu-dock.is-open .wp-weather-menu-rail {
+  transform: translateX(0);
+}
+#wp-app #wp-mobile-menu {
+  position: absolute;
+  top: min(14px, max(0px, calc(var(--wp-menu-height, 100dvh) - 48px)));
+  left: var(--wp-menu-width);
+  z-index: 1;
+  display: grid !important;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--wp-menu-ear-width);
+  min-width: var(--wp-menu-ear-width);
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 11px 11px 0 !important;
+  color: var(--color-primary-element-text);
+  background: var(--color-primary-element);
+  font-size: 27px;
+  line-height: 1;
+  pointer-events: auto;
+}
+#wp-app #wp-mobile-menu:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+#wp-app #wp-mobile-nav {
+  display: flex;
+  box-sizing: border-box;
+  width: var(--wp-menu-width);
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  color: var(--color-main-text);
+  background: var(--color-main-background);
+  border-right: 1px solid var(--color-border);
+}
+#wp-app #wp-weather-menu-dock.is-open #wp-mobile-nav {
+  pointer-events: auto;
+}
+#wp-app #wp-weather-menu-title {
+  margin: 0 0 2px;
+  padding-inline: 5px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#wp-app #wp-mobile-nav :is(.wp-tabs, .wp-header-actions, .wp-map-layer-switch) {
+  display: flex !important;
+  box-sizing: border-box;
+  flex: none !important;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 4px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0;
+  padding: 0 0 10px;
+  overflow: visible !important;
+  border-bottom: 1px solid var(--color-border);
+}
+#wp-app #wp-mobile-nav .wp-map-layer-switch[hidden],
+#wp-app #wp-mobile-nav #wp-map-home[hidden] { display: none !important; }
+#wp-app #wp-mobile-nav :is(.wp-tabs, .wp-header-actions, .wp-map-layer-switch) button {
+  flex: 0 0 auto !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 44px !important;
+  height: auto !important;
+  justify-content: flex-start;
+  text-align: left !important;
+  padding: 8px 12px !important;
+  white-space: normal !important;
+}
+#wp-app #wp-mobile-nav .wp-map-layer-switch button:is(.selected, :focus-visible) {
+  outline-offset: -3px;
+}
+@media (pointer: coarse) {
+  #wp-app #wp-weather-menu-dock { --wp-menu-ear-width: 44px; }
+  #wp-app #wp-mobile-menu { touch-action: manipulation; }
+}
+#wp-app #wp-mobile-nav #wp-map-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+}
+#wp-app #wp-mobile-nav :is(#wp-map-menu, [data-map-layer-options])[hidden] {
+  display: none !important;
+}
+#wp-app #wp-mobile-nav #wp-map-home {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+  padding-inline: 12px;
+}
+#wp-app #wp-mobile-nav :is(.wp-map-menu-options, [data-map-layer-options]) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 0 10px !important;
+  overflow: visible !important;
+  border-bottom: 1px solid var(--color-border);
+}
+#wp-app #wp-mobile-nav :is(.wp-map-menu-options, [data-map-layer-options]) :is(button, select, a) {
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 6px 12px !important;
+}
+#wp-app #wp-mobile-nav .wp-map-menu-options select {
+  max-width: 100% !important;
+}
+#wp-app #wp-mobile-nav [data-map-layer-options] label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  white-space: normal;
+}
+#wp-app #wp-mobile-nav .wp-wind-levels:not([hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#wp-app #wp-mobile-nav .wp-wind-levels-label {
+  grid-column: 1 / -1;
+}
+#wp-app #wp-settings-overlay { z-index: 10020 !important; }
+@media (prefers-reduced-motion: reduce) {
+  #wp-app .wp-weather-menu-rail { transition: none; }
+}
+
+/* 2026-12-11 / 1.1.3: Živá mapa pokračuje pod průsvitnou hlavičkou. */
+#wp-app.wp-app.is-weather-map {
+  display: grid !important;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0 !important;
+}
+#wp-app.wp-app.is-weather-map > .wp-header {
+  position: relative;
+  z-index: 51;
+  grid-area: 1 / 1;
+  align-self: start;
+  margin: 0 !important;
+  border-radius: 12px 12px 0 0;
+  background: color-mix(in srgb, var(--color-main-background) 74%, transparent) !important;
+  opacity: 1;
+  pointer-events: none;
+}
+#wp-app.is-weather-map > .wp-header .wp-brand {
+  opacity: 1 !important;
+  color: var(--color-main-text);
+}
+#wp-app.is-weather-map > .wp-header :is(.wp-app-icon, #wp-location-subtitle) {
+  opacity: 1 !important;
+}
+#wp-app.wp-app.is-weather-map > .wp-main {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 0;
+}
+#wp-app.is-weather-map > .wp-main > .wp-state-card {
+  position: absolute;
+  right: 12px;
+  bottom: 58px;
+  z-index: 53;
+  max-width: min(380px, calc(100% - 24px));
+  padding: 8px 12px;
+  pointer-events: none;
+}
+#wp-app.wp-app.is-weather-map #wp-tab-weather-map {
+  padding: 0 !important;
+  scrollbar-gutter: auto;
+}
+#wp-app.is-weather-map #wp-tab-weather-map > .wp-weather-map-section.hc-shared-app-core-surface {
+  padding: 0 !important;
+  position: relative;
+  border: 0;
+  scrollbar-gutter: auto;
+}
+#wp-app.is-weather-map #wp-weather-map.wp-unified-weather-map {
+  margin: 0 !important;
+}
+#wp-app.is-weather-map #wp-tab-weather-map .wp-map-headline {
+  display: none !important;
+}
+#wp-app #wp-weather-map .hc-shared-app-core-map__controls:empty {
+  display: none !important;
+}
+#wp-app #wp-weather-map:focus-visible {
+  outline: 2px solid var(--color-primary-element);
+  outline-offset: -2px;
+}
+/* 2026-12-11 / 1.1.3: Přesouvatelné detaily a legendy nad samostatnou plochou mapy. */
+#wp-app #wp-map-windows {
+  position: absolute;
+  inset: calc(var(--wp-map-header-height, 0px) + 4px) 0 52px;
+  z-index: 52;
+  pointer-events: none;
+}
+#wp-app #wp-map-windows .wp-map-info-window[hidden],
+#wp-app #wp-map-windows .wp-map-info-window.is-background-window {
+  display: none !important;
+}
+#wp-app #wp-map-windows .wp-map-info-window:not([hidden], .is-background-window) {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  width: min(510px, 31%);
+  max-height: 42%;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 12px;
+  color: var(--color-main-text);
+  background: color-mix(in srgb, var(--color-main-background) 77%, transparent) !important;
+  box-shadow: 0 5px 22px rgb(0 0 0 / 28%) !important;
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  pointer-events: auto;
+}
+#wp-app #wp-map-windows.is-compact .wp-map-info-window {
+  width: min(450px, calc(100% - 16px));
+  max-height: min(70%, calc(100% - 16px));
+}
+/* 2026-12-12 / 1.2.0: Ovládání legendy je součástí přesouvané paletky. */
+#wp-app #wp-map-windows .wp-map-legend-window:has(.wp-map-window-body[hidden]):not([hidden], .is-background-window) {
+  width: max-content;
+  max-width: calc(100% - 16px);
+}
+#wp-app .wp-map-legend-window .wp-map-window-body[hidden] { display: none; }
+#wp-app .wp-map-legend-window:has(.wp-map-window-body[hidden]) .wp-map-window-heading { border-bottom: 0; }
+#wp-app .wp-legend-disclosure {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+}
+#wp-app .wp-legend-disclosure::before { content: '▸'; margin-inline-end: 6px; }
+#wp-app .wp-legend-disclosure[aria-expanded="true"]::before { content: '▾'; }
+#wp-app .wp-map-window-handle.wp-legend-move {
+  flex: 0 0 42px;
+  min-width: 42px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 19px;
+  border-radius: 0;
+}
+#wp-app .wp-map-window-heading {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex-shrink: 0;
+  min-height: 38px;
+  border-bottom: 1px solid var(--color-border);
+}
+#wp-app .wp-map-window-handle {
+  flex: 1;
+  padding: 9px 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#wp-app .wp-map-window-handle:active { cursor: grabbing; }
+#wp-app .wp-map-window-handle:focus-visible { outline-offset: -3px; }
+#wp-app .wp-map-window-close {
+  padding: 0 !important;
+  min-width: 42px !important;
+  min-height: 38px !important;
+  font-size: 22px !important;
+}
+#wp-app .wp-map-window-body {
+  display: grid;
+  gap: 6px;
+  min-height: 0;
+  padding: 9px 11px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#wp-app .wp-map-window-legend {
+  display: grid;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+#wp-app .wp-map-info-window .wp-wind-current,
+#wp-app .wp-map-info-window .wp-storm-level,
+#wp-app .wp-map-info-window .wp-wind-hours > div,
+#wp-app .wp-map-info-window .wp-storm-hour,
+#wp-app .wp-map-info-window .wp-map-pick-weather span {
+  background: color-mix(in srgb, var(--color-background-hover) 63%, transparent);
+}
+
+.wp-source-credit { display: block; padding: 4px 10px; text-align: end; }
+#wp-app.is-weather-map .wp-map-attribution { top: calc(var(--wp-map-header-height, 0px) + 10px); bottom: auto; }
+
+
+/* 2026-12-11 / 1.1.9: Přehled se skládá podle dostupné šířky karty. */
+#wp-app #wp-tab-overview {
+  grid-template-rows: auto auto;
+  align-content: start;
+}
+#wp-app #wp-tab-overview > .wp-hero {
+  grid-template-columns: minmax(0, 1fr) !important;
+  min-height: 0 !important;
+  gap: 12px !important;
+  padding: clamp(12px, 1.5vw, 20px) !important;
+}
+#wp-app #wp-tab-overview .wp-hero-main {
+  gap: 12px !important;
+  align-items: center;
+  padding: 2px 4px 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+#wp-app #wp-tab-overview .wp-weather-icon-hero {
+  flex: 0 0 auto;
+  font-size: clamp(34px, 4vw, 53px) !important;
+}
+#wp-app #wp-tab-overview .wp-current-top {
+  column-gap: 10px;
+  row-gap: 0;
+}
+#wp-app #wp-tab-overview .wp-current-top strong {
+  font-size: clamp(30px, 4vw, 44px) !important;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+#wp-app #wp-tab-overview .wp-current-top span {
+  font-size: clamp(15px, 2vw, 20px) !important;
+}
+#wp-app #wp-tab-overview .wp-overview-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 12px;
+}
+#wp-app #wp-tab-overview .wp-overview-group {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-main-background);
+}
+#wp-app #wp-tab-overview .wp-overview-group h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+#wp-app #wp-tab-overview .wp-detail-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)) !important;
+}
+#wp-app #wp-tab-overview .wp-detail {
+  align-content: start;
+  column-gap: 6px;
+  padding: 7px;
+}
+#wp-app #wp-tab-overview .wp-detail > span {
+  font-size: 17px;
+}
+#wp-app #wp-tab-overview .wp-detail small {
+  color: var(--color-text-maxcontrast, var(--color-main-text));
+  opacity: 1;
+  font-size: 11px;
+}
+#wp-app #wp-tab-overview .wp-detail strong {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 13px;
+}
+#wp-app #wp-tab-overview .wp-sun-line {
+  padding: 0 1px 7px;
+}
+#wp-app #wp-tab-overview > .wp-forecast-board {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+#wp-app #wp-tab-overview .wp-temperature-trend {
+  height: clamp(82px, 13vh, 156px) !important;
+  min-height: 0 !important;
+  max-height: none !important;
 }

@@ -1,69 +1,68 @@
 #!/bin/sh
-# Načíst z install.sh před prvním voláním occ. V custom_apps smí být jen živá
+# Ochrana živé instalace a úklid dočasných souborů Počasí.
+# Předpony: s = text nebo cesta, n = hodnota či stavový kód, b = příznak 0/1.
+# 2026-12-11 / 1.1.1: Dokumentace funkcí a ověření instalačního postupu.
 # aplikace pod přesným App ID; ostatní kopie patří do záloh mimo tento adresář.
+# Přesune jen duplicitní kopie Počasí do karantény mimo custom_apps.
+# Vstupy: ID aplikace a názvy kontejnerů. Výstup: 0 nebo 1 při chybě.
+# Vedlejší účinky: může přesunout zdrojové adresáře bez mazání dat.
 hc_clean_custom_apps() {
-    hc_app_id="$1"
+    sHcAppId="$1"
     shift
-    for hc_container in "$@"; do
-        [ -n "$hc_container" ] || continue
-        docker exec "$hc_container" sh -c '
+    for sHcContainer in "$@"; do
+        [ -n "$sHcContainer" ] || continue
+        docker exec "$sHcContainer" sh -c '
             set -eu
-            root=/var/www/html/custom_apps
-            app_id=$1
-            [ -d "$root" ] || exit 0
-            data_dir=$(php -r '\''$CONFIG=[]; require "/var/www/html/config/config.php"; echo $CONFIG["datadirectory"] ?? "";'\'')
-            case "$data_dir" in
+            sRoot=/var/www/html/custom_apps
+            sAppId=$1
+            [ -d "$sRoot" ] || exit 0
+            sDataDir=$(php -r '\''$CONFIG=[]; require "/var/www/html/config/config.php"; echo $CONFIG["datadirectory"] ?? "";'\'')
+            case "$sDataDir" in
                 /*) ;;
                 *) echo "ERROR: Cannot find the Nextcloud data directory for application backup." >&2; exit 1 ;;
             esac
-            case "$data_dir" in "$root"|"$root"/*)
+            case "$sDataDir" in "$sRoot"|"$sRoot"/*)
                 echo "ERROR: Deployment backups may not reside under custom_apps." >&2; exit 1 ;;
             esac
-            quarantine="$data_dir/hc-core-deployment-backups/custom-apps-quarantine"
-            for in "$root"/*; do
-                [ -f "$candidate/appinfo/info.xml" ] || continue
-                name=${candidate##*/}
-                declared=$(sed -n "s:.*<id>\\([^<]*\\)</id>.*:\\1:p" "$candidate/appinfo/info.xml" | head -n 1)
-                [ -n "$declared" ] || continue
-                [ "$name" != "$declared" ] || continue
-                case "$declared" in
-                    hc_shared_app_core|hc_shared_app_core_playground|hc_homewiki|hc_weather|hc_stickynotes|lineamonitor|hc_familytree|hc_navigation|hc_empty_app) ;;
-                    "$app_id") ;;
-                    *) continue ;;
-                esac
-                # Nepřesouvat jedinou existující kopii jiné aplikace.
-                if [ "$declared" != "$app_id" ] && [ ! -f "$root/$declared/appinfo/info.xml" ]; then
-                    echo "ERROR: $name declares $declared, but the canonical app is missing; refusing to move its only copy." >&2
-                    exit 1
-                fi
-                mkdir -p "$quarantine"
-                destination="$quarantine/$declared.$(date +%Y%m%d%H%M%S).$$.$name"
-                counter=0
-                while [ -e "$destination" ]; do
-                    counter=$((counter + 1))
-                    destination="$quarantine/$declared.$(date +%Y%m%d%H%M%S).$$.$counter.$name"
+            sQuarantine="$sDataDir/hc-core-deployment-backups/custom-apps-quarantine"
+            for sCandidate in "$sRoot"/*; do
+                [ -f "$sCandidate/appinfo/info.xml" ] || continue
+                sName=${sCandidate##*/}
+                sDeclared=$(sed -n "s:.*<id>\\([^<]*\\)</id>.*:\\1:p" "$sCandidate/appinfo/info.xml" | head -n 1)
+                [ -n "$sDeclared" ] || continue
+                [ "$sName" != "$sDeclared" ] || continue
+                [ "$sDeclared" = "$sAppId" ] || continue
+                mkdir -p "$sQuarantine"
+                sDestination="$sQuarantine/$sDeclared.$(date +%Y%m%d%H%M%S).$$.$sName"
+                nCounter=0
+                while [ -e "$sDestination" ]; do
+                    nCounter=$((nCounter + 1))
+                    sDestination="$sQuarantine/$sDeclared.$(date +%Y%m%d%H%M%S).$$.$nCounter.$sName"
                 done
-                mv "$candidate" "$destination" || exit 1
-                echo "WARNING: Moved duplicate $candidate outside custom_apps to $destination"
+                mv "$sCandidate" "$sDestination" || exit 1
+                echo "WARNING: Moved duplicate $sCandidate outside custom_apps to $sDestination"
             done
-        ' sh "$hc_app_id" || return 1
+        ' sh "$sHcAppId" || return 1
     done
 }
 
 # Volá se z EXIT trap instalátoru. Uklízí jen vlastní cesty v /tmp;
 # zálohy starého kódu mimo custom_apps zůstávají.
+# Odstraní dočasné adresáře této instalace.
+# Vstupy: cesty stagingu a kontejnery uložené v instalátoru. Výstup: 0.
+# Vedlejší účinky: odstraní pouze kontrolované dočasné cesty.
 hc_cleanup_install_stage() {
-    if [ -n "${WEB_CONTAINER:-}" ]; then
-        for hc_temp in "${REMOTE_TMP:-}" "${NEW_DIR:-}" "${LINT_STAGE:-}" "${REMOTE_TEST:-}"; do
-            case "$hc_temp" in
-                /tmp/*) docker exec "$WEB_CONTAINER" rm -rf -- "$hc_temp" >/dev/null 2>&1 || true ;;
+    if [ -n "${sWebContainer:-}" ]; then
+        for sHcTemp in "${sRemoteTmp:-}" "${sNewDir:-}" "${LINT_STAGE:-}" "${REMOTE_TEST:-}"; do
+            case "$sHcTemp" in
+                /tmp/*) docker exec "$sWebContainer" rm -rf -- "$sHcTemp" >/dev/null 2>&1 || true ;;
             esac
         done
     fi
-    if [ -n "${CRON_CONTAINER:-}" ] && [ "$CRON_CONTAINER" != "${WEB_CONTAINER:-}" ]; then
-        for hc_temp in "${CRON_TMP:-}" "${CRON_NEW:-}"; do
-            case "$hc_temp" in
-                /tmp/*) docker exec "$CRON_CONTAINER" rm -rf -- "$hc_temp" >/dev/null 2>&1 || true ;;
+    if [ -n "${sCronContainer:-}" ] && [ "$sCronContainer" != "${sWebContainer:-}" ]; then
+        for sHcTemp in "${sCronTmp:-}" "${sCronNew:-}"; do
+            case "$sHcTemp" in
+                /tmp/*) docker exec "$sCronContainer" rm -rf -- "$sHcTemp" >/dev/null 2>&1 || true ;;
             esac
         done
     fi
