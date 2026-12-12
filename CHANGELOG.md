@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4 (2026-12-12)
+
+- Show the original full-color application icon in the Dashboard widget header and widget selector, without changing forecast icons.
+
 ## 1.2.3 (2026-12-12)
 
 - Wind, storm potential and synoptic layers reuse fresh data that covers the viewport when panning or zooming.

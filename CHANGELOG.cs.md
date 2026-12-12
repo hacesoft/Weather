@@ -1,5 +1,9 @@
 # Přehled změn
 
+## 1.2.4 (2026-12-12)
+
+- Zobrazení původní barevné ikony aplikace v záhlaví widgetu Dashboardu a výběru widgetů bez změny ikon předpovědi.
+
 ## 1.2.3 (2026-12-12)
 
 - Vítr, bouřkový potenciál a synoptika při posunu nebo zoomu znovu použijí čerstvá data, která pokrývají zobrazený výřez.

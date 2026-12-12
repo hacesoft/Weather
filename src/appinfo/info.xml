@@ -129,7 +129,7 @@ https://github.com/hacesoft/Weather</description>
 **Вимоги:** Nextcloud 35; PHP 8.3+; HC Shared App Core 0.20.9+.
 
 https://github.com/hacesoft/Weather</description>
-    <version>1.2.3</version>
+    <version>1.2.4</version>
     <licence>AGPL-3.0-or-later</licence>
     <author homepage="https://github.com/hacesoft">hacesoft</author>
     <namespace>HcWeather</namespace>

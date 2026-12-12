@@ -2,6 +2,7 @@
 
 // Položky Počasí pro Nextcloud Dashboard.
 // Typové předpony: s = řetězec, n = číslo, b = bool, a = pole, o = objekt.
+// 2026-12-12 / 1.2.4: Barevná identifikační ikona v záhlaví Dashboardu.
 // 2026-12-11 / 1.1.1: Sjednocení typových předpon a českého popisu smluv funkcí.
 
 declare(strict_types=1);
@@ -54,19 +55,21 @@ class WeatherWidget implements IAPIWidget, IIconWidget {
      */
     public function getOrder(): int { return 20; }
     /**
-     * Vrátí výchozí CSS ikonu pro Dashboard.
+     * Vrátí vlastní CSS ikonu aplikace pro webový Dashboard.
      * Vstupy: žádné.
      * Výstup: název CSS třídy.
      * Vedlejší účinky: bez zápisu.
      */
-    public function getIconClass(): string { return 'icon-weather-clear'; }
+    public function getIconClass(): string { return 'icon-hc-weather-dashboard'; }
     /**
-     * Vrátí URL obrázku widgetu.
+     * Vrátí URL původní ikony aplikace pro klienty Dashboard API.
      * Vstupy: žádné.
      * Výstup: absolutní URL.
      * Vedlejší účinky: čte URL službu.
      */
-    public function getIconUrl(): string { return $this->imageUrl('partly'); }
+    public function getIconUrl(): string {
+        return $this->oUrl->getAbsoluteURL($this->oUrl->imagePath(Application::APP_ID, 'app.svg'));
+    }
     /**
      * Vrátí URL stránky při otevření widgetu.
      * Vstupy: žádné.

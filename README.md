@@ -3,7 +3,7 @@
 
 # Weather for Nextcloud
 
-Version **1.2.3** · Nextcloud **35** · PHP **8.3 or newer**
+Version **1.2.4** · Nextcloud **35** · PHP **8.3 or newer**
 
 Current conditions, hourly and weekly forecasts, sunrise and sunset, saved locations and a map with radar, wind, storm potential and CHMI ALADIN precipitation/temperature forecasts. Layers can be combined and animated. Mobile controls open in compact floating panels. The Nextcloud Dashboard widget provides a compact overview and opens the application when selected.
 

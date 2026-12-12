@@ -1,3 +1,4 @@
+/* 2026-12-12 / 1.2.4: Původní barevná ikona Počasí v záhlaví Dashboardu a jeho výběru. */
 /* 2026-12-11 / 1.1.9: Čitelné odkazy na zdroje předpovědi a mapových dat. */
 /* 2026-12-11 / 1.1.7: Tlačítka vrstev a jejich obrysy zůstávají uvnitř sloupce nabídky. */
 /* 2026-12-11 / 1.1.6: Nástroje a nastavení vrstev v postranní nabídce. */
@@ -2279,4 +2280,29 @@
   height: clamp(82px, 13vh, 156px) !important;
   min-height: 0 !important;
   max-height: none !important;
+}
+
+/* 2026-12-12 / 1.2.4 – identifikační ikona Počasí v Dashboardu,
+ * nikoli meteorologické symboly nebo jiné widgety. */
+#app-dashboard .panel--header > h2 > .icon-hc-weather-dashboard,
+.panel-hc_weather label > .icon-hc-weather-dashboard {
+    background: transparent url('../img/app.svg') center / contain no-repeat !important;
+    mask: none !important;
+    -webkit-mask: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    display: inline-block !important;
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+}
+/* Výběr widgetu může být portál mimo #app-dashboard. */
+.panel-hc_weather label > img,
+#app-dashboard .panel--header > h2 > img[src*="/hc_weather/img/app.svg"] {
+    filter: none !important;
+    mask: none !important;
+    -webkit-mask: none !important;
+    opacity: 1 !important;
+    object-fit: contain;
 }

@@ -3,7 +3,7 @@
   "requiredVersion": "0.20.9",
   "downloadUrl": "https://apps.nextcloud.com/apps/hc_shared_app_core",
   "appId": "hc_weather",
-  "appVersion": "1.2.3",
+  "appVersion": "1.2.4",
   "repository": "https://github.com/hacesoft/Weather",
   "requiredApiVersion": 1
 }

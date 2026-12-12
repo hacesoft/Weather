@@ -1,0 +1,12 @@
+{
+  "name": "hc_weather-hds-checks",
+  "private": true,
+  "version": "1.2.4",
+  "description": "Local project preflight; Publisher is responsible for release verification.",
+  "scripts": {
+    "test": "python3 tests/hds_smoke.py && node tests/aladin-field.cjs && node tests/synoptic-field.cjs && node tests/map-field-cache.cjs && python3 scripts/check-languages.py"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

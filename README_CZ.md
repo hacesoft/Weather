@@ -3,7 +3,7 @@
 
 # Počasí pro Nextcloud
 
-Verze **1.2.3** · Nextcloud **35** · PHP **8.3 nebo novější**
+Verze **1.2.4** · Nextcloud **35** · PHP **8.3 nebo novější**
 
 Aktuální počasí, hodinová a týdenní předpověď, východ a západ slunce, uložené polohy a mapa s radarem, větrem, bouřkovým potenciálem a předpovědí srážek/teploty CHMI ALADIN. Vrstvy lze kombinovat a přehrávat. Na mobilu se ovládání otevírá v malých plovoucích panelech. Widget přehledu Nextcloudu nabízí stručné informace a po kliknutí otevře aplikaci.
 
