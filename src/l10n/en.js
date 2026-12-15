@@ -1,6 +1,7 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Older forecast. Retrying automatically.": "Older forecast. Retrying automatically.",
   "Floating map panels": "Floating map panels",
   "Invalid map panel settings.": "Invalid map panel settings.",
   "Home": "Home",

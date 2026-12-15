@@ -1,6 +1,7 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Older forecast. Retrying automatically.": "Попередній прогноз. Автоматична повторна спроба.",
   "Floating map panels": "Плаваючі панелі мапи",
   "Invalid map panel settings.": "Недійсні налаштування панелей мапи.",
   "Home": "Додому",

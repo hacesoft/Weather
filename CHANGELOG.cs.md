@@ -1,5 +1,9 @@
 # Přehled změn
 
+## 1.2.5 (2026-12-14)
+
+- Při výpadku spojení s Open-Meteo server na minutu pozastaví nové dotazy na předpověď. Vítr, bouřky, synoptika a ALADIN mohou pro stejný výřez zobrazit označenou starší předpověď uloženou před méně než hodinou. Aktivní vrstvy se po prodlevě znovu načtou. Pro výřezy zcela mimo širší oblast Evropy aplikace neodesílá dotaz na ALADIN.
+
 ## 1.2.4 (2026-12-12)
 
 - Zobrazení původní barevné ikony aplikace v záhlaví widgetu Dashboardu a výběru widgetů bez změny ikon předpovědi.

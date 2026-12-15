@@ -15,3 +15,5 @@ To check the layer, open the map over the Czech Republic, turn on ALADIN, move t
 HTTP 429 pauses upstream requests for the whole instance, following `Retry-After` or waiting five minutes when it is absent. Fresh cached fields remain available during that interval.
 
 On HTTP 503, Weather also honors `Retry-After`, with a one-minute default. Point forecasts, Wind, Storm, Synoptic and ALADIN share the interval.
+
+If the connection to Open-Meteo fails, the server pauses new forecast requests for one minute. Wind, storms, synoptic charts and ALADIN can show a labelled older forecast saved less than an hour ago for the same area. Active layers retry automatically after the pause. The app skips ALADIN requests for areas entirely outside the wider European region.

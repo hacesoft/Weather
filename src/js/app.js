@@ -1,3 +1,4 @@
+/* 2026-12-14 / 1.2.5: Označení starších polí a obnova po výpadku spojení. */
 /* 2026-12-12 / 1.2.3: Při posunu a zoomu se nejprve hledá čerstvé pole pokrývající mapu. */
 /* 2026-12-12 / 1.2.1: Mapové vrstvy respektují společnou prodlevu po HTTP 503. */
 /* 2026-12-12 / 1.2.0: Sbalitelné a přesouvatelné legendy mapových vrstev. */
@@ -167,6 +168,15 @@
         oForecastUnavailableError = oError;
       }
       throw oError;
+    }
+    if (bMapForecast && oData?.stale === true) {
+      const nDelay = Math.min(3600, Math.max(1, Number(oData.refreshAfter) || 60)) * 1000;
+      oData.refreshAt = Date.now() + nDelay;
+      setTimeout(/** Po prodlevě znovu prověří viditelné vrstvy. Vstupy: žádné. Výstup: void. Vedlejší účinky: plánuje načítání. */() => {
+        scheduleMapFields();
+        scheduleSynopticField();
+        scheduleAladinFieldLoad();
+      }, nDelay + 50);
     }
     return oData;
   };
@@ -4214,7 +4224,7 @@
     const oCache = bSynoptic ? oSynoptic.fields : oState.mapFields;
     const oExact = bSynoptic ? oCache.get(oRequested.key) : oCache[oRequested.key];
     const nFreshSince = Date.now() - (bSynoptic ? 600000 : 900000);
-    if (oExact?.loadedAt > nFreshSince) return oExact.field;
+    if (oExact?.field.stale ? oExact.field.refreshAt > Date.now() : oExact?.loadedAt > nFreshSince) return oExact.field;
 
     const oView = getMapSpec(sKind);
     const hMap = mapElement(sKind);
@@ -4224,7 +4234,7 @@
     for (const oEntry of bSynoptic ? oCache.values() : Object.values(oCache)) {
       const oField = oEntry.field;
       const nRadius = oField.radiusKm;
-      if (oEntry.loadedAt <= nFreshSince || !oField.center || !Number.isFinite(nRadius)
+      if (oField.stale || oEntry.loadedAt <= nFreshSince || !oField.center || !Number.isFinite(nRadius)
         || nRadius > 2 * oRequested.radius) continue;
 
       const { lat: nLat, lon: nLon } = oField.center;
@@ -4589,7 +4599,7 @@
       minute: '2-digit'
     });
     const hStatus = fnElement('wp-wind-status');
-    if (hStatus) hStatus.textContent = oLevels.length ? (oState.windLevel === 'all' ? `${oLevels.length} ${fnWeatherTranslate('levels')}` : `${fnWeatherTranslate('wind')} ${WIND_LEVELS[oState.windLevel].label}`) + ' · Open‑Meteo' : fnWeatherTranslate('Data for the selected level are not available');
+    if (hStatus) hStatus.textContent = oField.stale ? fnWeatherTranslate('Older forecast. Retrying automatically.') : oLevels.length ? (oState.windLevel === 'all' ? `${oLevels.length} ${fnWeatherTranslate('levels')}` : `${fnWeatherTranslate('wind')} ${WIND_LEVELS[oState.windLevel].label}`) + ' · Open‑Meteo' : fnWeatherTranslate('Data for the selected level are not available');
     updateWindLegend();
     stopWindAnimation();
     const oContext = oDim.ctx;
@@ -4766,7 +4776,7 @@
       const hSlider = fnElement('wp-storm-slider');
       hSlider.max = Math.max(0, oField.times.length - 1);
       hSlider.value = oState.stormIndex;
-      if (hStatus) hStatus.textContent = `CAPE + ${fnWeatherTranslate('precipitation')} + ${fnWeatherTranslate('Thunderstorm')}`;
+      if (hStatus) hStatus.textContent = oField.stale ? fnWeatherTranslate('Older forecast. Retrying automatically.') : `CAPE + ${fnWeatherTranslate('precipitation')} + ${fnWeatherTranslate('Thunderstorm')}`;
       renderStormMapFrame();
       renderStorms();
     } catch (oEvent) {
@@ -5013,7 +5023,8 @@
     const oRequested = aladinFieldRequest();
     const oExact = oState.aladinFields[oRequested.key];
     const nNow = Date.now();
-    if (oExact && nNow - oExact.loadedAt < (oExact.available === false ? 300000 : 1200000)) return oExact;
+    if (oExact?.stale && oExact.refreshAt > nNow) return oExact;
+    if (oExact && !oExact.stale && nNow - oExact.loadedAt < (oExact.available === false ? 300000 : 1200000)) return oExact;
     const oView = getMapSpec('aladin');
     const hMap = mapElement('aladin');
     const oBounds = weatherMapBounds(oView, hMap);
@@ -5021,7 +5032,7 @@
     let oBest = null;
     for (const oField of Object.values(oState.aladinFields)) {
       const oArea = oField.request;
-      if (!oArea || oField.available === false || nNow - oField.loadedAt >= 1200000 || oArea.radius > 2 * oRequested.radius) continue;
+      if (!oArea || oField.stale || oField.available === false || nNow - oField.loadedAt >= 1200000 || oArea.radius > 2 * oRequested.radius) continue;
       const nLatitudeSpan = oArea.radius / 111;
       const nLongitudeSpan = oArea.radius / (111 * Math.max(.25, Math.cos(oArea.lat * Math.PI / 180)));
       const nLongitudeOffset = Math.abs(((oView.lon - oArea.lon + 540) % 360 + 360) % 360 - 180);
@@ -5055,7 +5066,7 @@
     fnElement('wp-aladin-slider').max = oField.times.length - 1;
     const hStatus = fnElement('wp-aladin-status');
     if (hStatus) {
-      hStatus.textContent = 'ČHMÚ ALADIN · Open‑Meteo';
+      hStatus.textContent = oField.stale ? fnWeatherTranslate('Older forecast. Retrying automatically.') : 'ČHMÚ ALADIN · Open‑Meteo';
       hStatus.title = '';
       hStatus.classList.remove('is-error');
     }
@@ -5306,7 +5317,7 @@
       hStatus.textContent = fnWeatherTranslate('ALADIN has no values for the selected hour.');
       hStatus.classList.add('is-error');
     } else if (hStatus?.classList.contains('is-error')) {
-      hStatus.textContent = 'ČHMÚ ALADIN · Open‑Meteo';
+      hStatus.textContent = oField.stale ? fnWeatherTranslate('Older forecast. Retrying automatically.') : 'ČHMÚ ALADIN · Open‑Meteo';
       hStatus.classList.remove('is-error');
     }
   }
@@ -5576,7 +5587,7 @@
       hour: '2-digit',
       minute: '2-digit'
     });
-    fnElement('wp-synoptic-status').textContent = bMissing ? fnWeatherTranslate('Some synoptic data is unavailable for this hour.') : 'Open-Meteo';
+    fnElement('wp-synoptic-status').textContent = oField.stale ? fnWeatherTranslate('Older forecast. Retrying automatically.') : bMissing ? fnWeatherTranslate('Some synoptic data is unavailable for this hour.') : 'Open-Meteo';
     fnElement('wp-synoptic-status').classList.toggle('is-error', bMissing);
   }
 

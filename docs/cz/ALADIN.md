@@ -13,3 +13,5 @@ Zdroj: [otevřená data modelu ALADIN ČHMÚ](https://opendata.chmi.cz/meteorolo
 Pro kontrolu otevřete mapu nad ČR, zapněte ALADIN, posuňte čas, přepněte veličinu, přibližte, posuňte mapu a zkuste kombinaci s radarem. Při posunu mapy mimo oblast modelu se zobrazí „Model ALADIN nemá pro tuto oblast data“, aniž vznikne chybový záznam. Po návratu nad ČR se zobrazí předpověď. Jen při hlášení o dočasně nedostupné službě zkontrolujte síťový přístup serveru Nextcloud k `api.open-meteo.com` a zkuste to po minutě.
 
 Při dočasné nedostupnosti (HTTP 503) se také respektuje `Retry-After`. Výchozí prodleva je jedna minuta a sdílí ji předpověď, Vítr, Bouřky, Synoptika i ALADIN.
+
+Při výpadku spojení s Open-Meteo server na minutu pozastaví nové dotazy na předpověď. Vítr, bouřky, synoptika a ALADIN mohou pro stejný výřez zobrazit označenou starší předpověď uloženou před méně než hodinou. Aktivní vrstvy se po prodlevě znovu načtou. Pro výřezy zcela mimo širší oblast Evropy aplikace neodesílá dotaz na ALADIN.

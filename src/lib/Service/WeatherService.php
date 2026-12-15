@@ -1,4 +1,5 @@
 <?php
+// 2026-12-14 / 1.2.5: Výpadky spojení, záložní mapová pole a geografický filtr ALADIN.
 // 2026-12-12 / 1.2.1: Sdílená prodleva také při dočasné nedostupnosti Open-Meteo.
 // 2026-12-11 / 1.1.9: Sdílená prodleva předpovědí, ověření mřížek a volitelný reverzní geokodér.
 // 2026-12-11 / 1.1.7: Sdílená prodleva ALADIN po omezení poskytovatelem.
@@ -217,11 +218,10 @@ class WeatherService {
         $nCenterLat = $nLat;
         $nCenterLon = $nLon;
 
-        $sKey = ($bSynoptic ? 'synoptic-field-v1:' : 'map-field-v4:') . sha1(sprintf('%.1f|%.1f|%d', $nLat, $nLon, $nRadiusKm));
-        $sCached = $this->oCache->get($sKey);
-        if (is_string($sCached) && $sCached !== '') {
-            $aDecoded = json_decode($sCached, true);
-            if (is_array($aDecoded)) { return $aDecoded; }
+        $sKey = ($bSynoptic ? 'synoptic-field-v2:' : 'map-field-v5:') . sha1(sprintf('%.1f|%.1f|%d', $nLat, $nLon, $nRadiusKm));
+        $aCached = $this->cachedField($sKey);
+        if ($aCached !== null) {
+            return $aCached;
         }
 
         $sLatitudes = implode(',', array_column($aPoints, 'lat'));
@@ -244,7 +244,11 @@ class WeatherService {
         $sQuery = str_replace('%2C', ',', $sQuery);
         $sUrl = 'https://api.open-meteo.com/v1/forecast?' . $sQuery;
 
-        [$nStatus, $sBody] = $this->requestForecast($sUrl, 18, 4194304);
+        try {
+            [$nStatus, $sBody] = $this->requestForecast($sUrl, 18, 4194304);
+        } catch (ForecastBackoff $oError) {
+            return $this->cachedField($sKey, $oError) ?? throw $oError;
+        }
         if ($nStatus !== 200) {
             throw new RuntimeException('Map weather provider returned an error.', $nStatus);
         }
@@ -311,7 +315,7 @@ class WeatherService {
             'points' => $aOutputPoints,
             'provider' => 'Open-Meteo',
         ];
-        $this->oCache->set($sKey, json_encode($aOutput, JSON_UNESCAPED_SLASHES), 900);
+        $this->oCache->set($sKey, json_encode(['expires' => time() + 3600, 'freshUntil' => time() + 900, 'field' => $aOutput], JSON_UNESCAPED_SLASHES), 3600);
         return $aOutput;
     }
 
@@ -331,11 +335,11 @@ class WeatherService {
 
     /**
      * Uloží přechodnou informaci o nedostupnosti ALADIN.
-     * Vstupy: $sKey — klíč cache modelového pole.
+     * Vstupy: $sKey — klíč cache modelového pole, null pro vzdálenou oblast bez zápisu.
      * Výstup: pole s available=false a identitou zdroje.
      * Vedlejší účinky: zapisuje krátkodobou cache.
      */
-    private function cacheAladinNoData(string $sKey): array {
+    private function cacheAladinNoData(?string $sKey): array {
         $aResult = [
             'available' => false,
             'reason' => 'no-data',
@@ -344,7 +348,9 @@ class WeatherService {
             'provider' => 'CHMI ALADIN via Open-Meteo',
             'model' => 'chmi_aladin_seamless',
         ];
-        $this->oCache->set($sKey, json_encode($aResult, JSON_UNESCAPED_SLASHES), 300);
+        if ($sKey !== null) {
+            $this->oCache->set($sKey, json_encode(['expires' => time() + 3600, 'freshUntil' => time() + 300, 'field' => $aResult]), 300);
+        }
         return $aResult;
     }
 
@@ -359,12 +365,19 @@ class WeatherService {
             || !in_array($nRadiusKm, [20, 40, 80, 160, 320, 640], true)) {
             throw new \InvalidArgumentException('Invalid ALADIN map area.');
         }
-        $sKey = 'aladin-field-v1:' . sha1(sprintf('%.4f|%.4f|%d', $nLat, $nLon, $nRadiusKm));
-        $aCached = $this->cachedAladinField($sKey);
+        // Široká obálka Evropy s rezervou. Při průniku rozhoduje model, ne střed mapy.
+        $nLatSpan = $nRadiusKm / 111.0;
+        $nLonSpan = $nLatSpan / max(.25, cos(deg2rad($nLat)));
+        if ($nLat + $nLatSpan < 30 || $nLat - $nLatSpan > 72
+            || $nLon + $nLonSpan < -20 || $nLon - $nLonSpan > 50) {
+            return $this->cacheAladinNoData(null);
+        }
+        $sKey = 'aladin-field-v2:' . sha1(sprintf('%.4f|%.4f|%d', $nLat, $nLon, $nRadiusKm));
+        $aCached = $this->cachedField($sKey);
         if ($aCached !== null) {
             return $aCached;
         }
-        $aBackoff = $this->aladinProviderBackoff();
+        $aBackoff = $this->aladinProviderBackoff($sKey);
         if ($aBackoff !== null) {
             return $aBackoff;
         }
@@ -374,7 +387,7 @@ class WeatherService {
             return ['available' => false, 'reason' => 'busy', 'retryAfter' => 3];
         }
         try {
-            return $this->cachedAladinField($sKey) ?? $this->aladinProviderBackoff()
+            return $this->cachedField($sKey) ?? $this->aladinProviderBackoff($sKey)
                 ?? $this->requestAladinField($sKey, $nLat, $nLon, $nRadiusKm);
         } finally {
             $this->oLockingProvider->releaseLock(self::ALADIN_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
@@ -382,23 +395,34 @@ class WeatherService {
     }
 
     /**
-     * Vrátí modelové pole nebo informaci o chybějících datech z cache.
-     * Vstupy: $sKey — klíč výřezu. Výstup: pole nebo null při chybějícím či neplatném záznamu.
-     * Vedlejší účinky: čte cache.
+     * Přečte přesný výřez. Starší data připustí jen při nedostupnosti služby.
+     * Vstupy: $sKey — klíč pole, $oBackoff — případná prodleva poskytovatele.
+     * Výstup: pole nebo null. Vedlejší účinky: čtení cache bez prodloužení platnosti.
      */
-    private function cachedAladinField(string $sKey): ?array {
+    private function cachedField(string $sKey, ?ForecastBackoff $oBackoff = null): ?array {
         $sCached = $this->oCache->get($sKey);
         $aCached = is_string($sCached) ? json_decode($sCached, true) : null;
-        return is_array($aCached) ? $aCached : null;
+        $aField = $aCached['field'] ?? null;
+        if (!is_array($aField) || ($aCached['expires'] ?? 0) <= time()) {
+            return null;
+        }
+        if (($aCached['freshUntil'] ?? 0) > time()) {
+            return $aField;
+        }
+        if ($oBackoff?->getCode() !== 503 || empty($aField['points'])) {
+            return null;
+        }
+        return $aField + ['stale' => true, 'refreshAfter' => min($oBackoff->nRetryAfter, max(1, $aCached['expires'] - time()))];
     }
 
     /**
-     * Vrátí aktuální stav prodlevy ve formátu API vrstvy ALADIN.
-     * Vstupy: žádné. Výstup: stav omezení nebo null. Vedlejší účinky: čte konfiguraci.
+     * Vybere záložní pole nebo odpověď o prodlevě.
+     * Vstupy: $sKey — klíč výřezu. Výstup: pole nebo null bez prodlevy.
+     * Vedlejší účinky: čtení konfigurace a cache.
      */
-    private function aladinProviderBackoff(): ?array {
+    private function aladinProviderBackoff(string $sKey): ?array {
         $oBackoff = $this->forecastBackoff();
-        return $oBackoff ? $this->aladinBackoffResponse($oBackoff) : null;
+        return $oBackoff ? ($this->cachedField($sKey, $oBackoff) ?? $this->aladinBackoffResponse($oBackoff)) : null;
     }
 
     /**
@@ -439,7 +463,12 @@ class WeatherService {
         if ($oBackoff !== null) {
             throw $oBackoff;
         }
-        [$nStatus, $sBody, $sRetryAfter] = $this->request($sUrl, $nTimeout, $nLimit);
+        try {
+            [$nStatus, $sBody, $sRetryAfter] = $this->request($sUrl, $nTimeout, $nLimit);
+        } catch (\GuzzleHttp\Exception\ConnectException | ForecastTransportException $oError) {
+            // Stejná prodleva jako u HTTP 503. Technické detaily neposíláme do klienta.
+            [$nStatus, $sBody, $sRetryAfter] = [503, '', '60'];
+        }
         if ($nStatus !== 429 && $nStatus !== 503) {
             return [$nStatus, $sBody];
         }
@@ -491,7 +520,7 @@ class WeatherService {
         try {
             [$nStatus, $sBody] = $this->requestForecast($sUrl, 20, 4194304);
         } catch (ForecastBackoff $oError) {
-            return $this->aladinBackoffResponse($oError);
+            return $this->cachedField($sKey, $oError) ?? $this->aladinBackoffResponse($oError);
         }
         if ($this->isAladinNoDataResponse($nStatus, $sBody)) {
             return $this->cacheAladinNoData($sKey);
@@ -534,7 +563,7 @@ class WeatherService {
             'provider' => 'CHMI ALADIN via Open-Meteo',
             'model' => 'chmi_aladin_seamless',
         ];
-        $this->oCache->set($sKey, json_encode($aOutput, JSON_UNESCAPED_SLASHES), 1200);
+        $this->oCache->set($sKey, json_encode(['expires' => time() + 3600, 'freshUntil' => time() + 1200, 'field' => $aOutput], JSON_UNESCAPED_SLASHES), 3600);
         return $aOutput;
     }
 
@@ -747,7 +776,7 @@ class WeatherService {
                     $sChunk = fread($oBody, min(16384, $nLimit + 1 - strlen($sBody)));
                     if ($sChunk === false || microtime(true) > $nDeadline ||
                         ($sChunk === '' && !feof($oBody))) {
-                        throw new RuntimeException('Weather provider stream could not be read.');
+                        throw new ForecastTransportException('Weather provider stream could not be read.');
                     }
                     $sBody .= $sChunk;
                 }

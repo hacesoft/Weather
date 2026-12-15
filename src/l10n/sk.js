@@ -1,6 +1,7 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Older forecast. Retrying automatically.": "Staršia predpoveď. Obnova prebehne automaticky.",
   "Floating map panels": "Plávajúce palety mapy",
   "Invalid map panel settings.": "Neplatné nastavenie paliet mapy.",
   "Home": "Domov",

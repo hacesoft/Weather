@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5 (2026-12-14)
+
+- If the connection to Open-Meteo fails, the server pauses new forecast requests for one minute. Wind, storms, synoptic charts and ALADIN can show a labelled older forecast saved less than an hour ago for the same area. Active layers retry automatically after the pause. The app skips ALADIN requests for areas entirely outside the wider European region.
+
 ## 1.2.4 (2026-12-12)
 
 - Show the original full-color application icon in the Dashboard widget header and widget selector, without changing forecast icons.
