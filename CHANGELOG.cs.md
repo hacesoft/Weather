@@ -1,5 +1,17 @@
 # Přehled změn
 
+## 1.2.8 (2026-12-17)
+
+- Digitální přiblížení se přesunulo do Nastavení počasí → Mapa. Typ mapy zůstává nahoře v levé nabídce.
+
+## 1.2.7 (2026-12-16)
+
+- Typ mapy a digitální přiblížení jsou nahoře v levé nabídce na všech kartách.
+
+## 1.2.6 (2026-12-16)
+
+- Přímý výběr podkladu na mapě, letecká mapa s popisky a volitelné digitální přiblížení do úrovně 22.
+
 ## 1.2.5 (2026-12-14)
 
 - Při výpadku spojení s Open-Meteo server na minutu pozastaví nové dotazy na předpověď. Vítr, bouřky, synoptika a ALADIN mohou pro stejný výřez zobrazit označenou starší předpověď uloženou před méně než hodinou. Aktivní vrstvy se po prodlevě znovu načtou. Pro výřezy zcela mimo širší oblast Evropy aplikace neodesílá dotaz na ALADIN.

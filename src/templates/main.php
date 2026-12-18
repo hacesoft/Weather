@@ -1,4 +1,7 @@
 <?php
+// 2026-12-17 / 1.2.8: Digitální přiblížení v osobním nastavení mapy.
+// 2026-12-16 / 1.2.7: Typ mapy a digitální přiblížení v horní části nabídky na všech kartách.
+// 2026-12-16 / 1.2.6: Přepínání podkladů, letecká mapa s popisky a digitální přiblížení.
 // 2026-12-11 / 1.1.9: Odkaz na zdroj dat v přehledu.
 // 2026-12-11 / 1.1.8: Textová karta O aplikaci v nastavení.
 // 2026-12-11 / 1.1.6: Nástroje mapy a nastavení vrstev v postranní nabídce.
@@ -52,6 +55,24 @@ Util::addScript('hc_weather', 'app');
             <button id="wp-map-home" type="button" title="<?php p($l->t('Return to the active location on the map')); ?>" hidden><?php p($l->t('Home')); ?></button>
         </div>
     </header>
+    <div id="wp-background-settings" hidden>
+            <label for="wp-menu-style"><?php p($l->t('Map type')); ?></label>
+            <select id="wp-menu-style" data-map-style="weather" aria-label="<?php p($l->t('Map style')); ?>">
+                <optgroup label="OpenStreetMap">
+                    <option value="osm"><?php p($l->t('OSM standard')); ?></option>
+                    <option value="osm-light"><?php p($l->t('OSM light')); ?></option>
+                    <option value="osm-dark"><?php p($l->t('OSM dark')); ?></option>
+                </optgroup>
+                <optgroup label="Mapy.com">
+                    <option value="mapy-basic" data-requires-mapy><?php p($l->t('Mapy.com basic')); ?></option>
+                    <option value="mapy-outdoor" data-requires-mapy><?php p($l->t('Hiking and cycling')); ?></option>
+                    <option value="mapy-aerial-labels" data-requires-mapy><?php p($l->t('Aerial with labels')); ?></option>
+                    <option value="mapy-aerial" data-requires-mapy><?php p($l->t('Mapy.com aerial')); ?></option>
+                    <option value="mapy-winter" data-requires-mapy><?php p($l->t('Mapy.com winter')); ?></option>
+                </optgroup>
+            </select>
+            <small id="wp-provider-hint" hidden><?php p($l->t('Mapy.com API key is not configured in Shared App Core.')); ?></small>
+    </div>
 
 
     <main class="wp-main hc-shared-app-core-layout__content">
@@ -109,7 +130,8 @@ Util::addScript('hc_weather', 'app');
                                 <button type="button" data-weather-layer="aladin" title="<?php p($l->t('Show ALADIN forecast')); ?>">🌦️ ALADIN</button>
                                 <button type="button" data-weather-layer="synoptic" title="<?php p($l->t('Show synoptic forecast')); ?>">〰 <?php p($l->t('Synoptic')); ?></button>
                             </div>
-                            <div class="wp-map-menu-options" role="group" aria-label="<?php p($l->t('Map tools')); ?>"><button id="wp-map-follow" type="button" class="wp-map-follow" title="<?php p($l->t('Follow my location')); ?>" aria-label="<?php p($l->t('Follow my location')); ?>">◎ <?php p($l->t('My location')); ?></button><select data-map-style="weather" title="<?php p($l->t('Choose map background')); ?>" aria-label="<?php p($l->t('Map style')); ?>"><option value="osm"><?php p($l->t('OSM standard')); ?></option><option value="osm-light"><?php p($l->t('OSM light')); ?></option><option value="osm-dark"><?php p($l->t('OSM dark')); ?></option><option value="mapy-basic" data-requires-mapy><?php p($l->t('Mapy.com basic')); ?></option><option value="mapy-outdoor" data-requires-mapy><?php p($l->t('Mapy.com tourist')); ?></option><option value="mapy-aerial" data-requires-mapy><?php p($l->t('Mapy.com aerial')); ?></option><option value="mapy-names-overlay" data-requires-mapy><?php p($l->t('Mapy.com names overlay')); ?></option><option value="mapy-winter" data-requires-mapy><?php p($l->t('Mapy.com winter')); ?></option></select><a class="wp-map-external" data-external-map="mapy" data-map-kind="weather" href="#" target="_blank" rel="noopener noreferrer" title="<?php p($l->t('Open current map position in Mapy.com')); ?>">Mapy.com ↗</a></div>
+                            <div class="wp-map-menu-options" role="group" aria-label="<?php p($l->t('Map tools')); ?>"><button id="wp-map-follow" type="button" class="wp-map-follow" title="<?php p($l->t('Follow my location')); ?>" aria-label="<?php p($l->t('Follow my location')); ?>">◎ <?php p($l->t('My location')); ?></button>
+                                <a class="wp-map-external" data-external-map="mapy" data-map-kind="weather" href="#" target="_blank" rel="noopener noreferrer" title="<?php p($l->t('Open current map position in Mapy.com')); ?>">Mapy.com ↗</a></div>
                         </div>
 
                         <div class="wp-layer-controls" data-layer-controls="radar">
@@ -153,7 +175,16 @@ Util::addScript('hc_weather', 'app');
                     </div>
                 </div>
 
-                <div id="wp-weather-map" class="wp-weather-map wp-unified-weather-map hc-shared-app-core-surface" data-map-kind="weather" tabindex="0" role="region" aria-label="<?php p($l->t('Weather map')); ?>"><div id="wp-weather-base-layer" class="wp-map-layer"></div><div id="wp-radar-layer" class="wp-map-layer wp-radar-layer" data-weather-overlay="radar"></div><canvas id="wp-aladin-canvas" class="wp-map-canvas wp-aladin-canvas" data-weather-overlay="aladin" aria-label="<?php p($l->t('ALADIN forecast map')); ?>" hidden></canvas><canvas id="wp-wind-canvas" class="wp-map-canvas wp-wind-canvas" data-weather-overlay="wind" aria-label="<?php p($l->t('Animated wind flow')); ?>" hidden></canvas><canvas id="wp-storm-canvas" class="wp-map-canvas wp-storm-canvas" data-weather-overlay="storms" hidden></canvas><canvas id="wp-synoptic-canvas" class="wp-map-canvas" aria-label="<?php p($l->t('Synoptic forecast map')); ?>" hidden></canvas><div id="wp-weather-marker" class="wp-location-marker" title="<?php p($l->t('Selected location')); ?>">●</div><div id="wp-wind-legend" class="wp-map-legend wp-wind-legend" data-layer-detail="wind" hidden><strong><?php p($l->t('Wind')); ?> 10 m</strong><small><?php p($l->t('Wind speed controls particle movement speed.')); ?></small></div><div class="wp-map-legend wp-storm-legend" data-layer-detail="storms" hidden><strong id="wp-storm-map-activity"><?php p($l->t('Evaluating area…')); ?></strong><small>⚡ <?php p($l->t('elevated/high storm potential')); ?></small></div></div>
+                <div id="wp-weather-map" class="wp-weather-map wp-unified-weather-map hc-shared-app-core-surface" data-map-kind="weather" tabindex="0" role="region" aria-label="<?php p($l->t('Weather map')); ?>">
+                    <div class="wp-basemap-picker" id="wp-basemap-picker">
+                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+                        </svg>
+                        <span id="wp-map-zoom-value" aria-hidden="true"></span>
+                        <span aria-hidden="true">▾</span>
+                    </div>
+                    <div id="wp-weather-base-layer" class="wp-map-layer"></div><div id="wp-radar-layer" class="wp-map-layer wp-radar-layer" data-weather-overlay="radar"></div><canvas id="wp-aladin-canvas" class="wp-map-canvas wp-aladin-canvas" data-weather-overlay="aladin" aria-label="<?php p($l->t('ALADIN forecast map')); ?>" hidden></canvas><canvas id="wp-wind-canvas" class="wp-map-canvas wp-wind-canvas" data-weather-overlay="wind" aria-label="<?php p($l->t('Animated wind flow')); ?>" hidden></canvas><canvas id="wp-storm-canvas" class="wp-map-canvas wp-storm-canvas" data-weather-overlay="storms" hidden></canvas><canvas id="wp-synoptic-canvas" class="wp-map-canvas" aria-label="<?php p($l->t('Synoptic forecast map')); ?>" hidden></canvas><div id="wp-weather-marker" class="wp-location-marker" title="<?php p($l->t('Selected location')); ?>">●</div><div id="wp-wind-legend" class="wp-map-legend wp-wind-legend" data-layer-detail="wind" hidden><strong><?php p($l->t('Wind')); ?> 10 m</strong><small><?php p($l->t('Wind speed controls particle movement speed.')); ?></small></div><div class="wp-map-legend wp-storm-legend" data-layer-detail="storms" hidden><strong id="wp-storm-map-activity"><?php p($l->t('Evaluating area…')); ?></strong><small>⚡ <?php p($l->t('elevated/high storm potential')); ?></small></div></div>
 
                 <div class="wp-map-layer-detail" data-layer-detail="wind" hidden><div class="wp-map-detail-heading"><strong><?php p($l->t('Selected location')); ?></strong><button type="button" class="wp-detail-toggle" data-detail-toggle="wind" aria-expanded="false" aria-controls="wp-wind-hours"><?php p($l->t('Hourly detail')); ?> <span aria-hidden="true">⌄</span></button></div><div id="wp-wind-current" class="wp-wind-current"></div><div id="wp-wind-hours" class="wp-wind-hours" tabindex="0"></div></div>
                 <div class="wp-map-layer-detail" data-layer-detail="storms" hidden><div class="wp-map-detail-heading"><strong><?php p($l->t('Selected location')); ?></strong><button type="button" class="wp-detail-toggle" data-detail-toggle="storms" aria-expanded="false" aria-controls="wp-storm-hours"><?php p($l->t('24-hour model estimate')); ?> <span aria-hidden="true">⌄</span></button></div><div id="wp-storm-summary" class="wp-storm-summary"></div><div id="wp-storm-hours" class="wp-storm-hours" tabindex="0"></div></div>
@@ -185,6 +216,13 @@ Util::addScript('hc_weather', 'app');
                 <section class="wp-settings-pane" data-settings-pane="widget" hidden><div class="wp-settings-section wp-settings-section-first"><h3><?php p($l->t('Dashboard widget')); ?></h3><div class="wp-checkbox-grid"><label><input type="checkbox" value="condition" data-widget-field> <?php p($l->t('Condition')); ?></label><label><input type="checkbox" value="temperature" data-widget-field> <?php p($l->t('Temperature')); ?></label><label><input type="checkbox" value="nearTerm" data-widget-field> <?php p($l->t('Next 3 hours')); ?></label><label><input type="checkbox" value="sun" data-widget-field> <?php p($l->t('Sunrise and sunset')); ?></label><label><input type="checkbox" value="wind" data-widget-field> <?php p($l->t('Wind')); ?></label><label><input type="checkbox" value="precipitation" data-widget-field> <?php p($l->t('Precipitation')); ?></label></div></div></section>
                 <section class="wp-settings-pane" data-settings-pane="map" hidden>
                     <div class="wp-settings-section wp-settings-section-first">
+                        <h3><?php p($l->t('Map style')); ?></h3>
+                        <label class="wp-digital-choice">
+                            <input id="wp-digital-zoom" type="checkbox" checked>
+                            <span><?php p($l->t('Digital zoom (20–22)')); ?></span>
+                        </label>
+                    </div>
+                    <div class="wp-settings-section">
                         <h3><?php p($l->t('Floating map panels')); ?></h3>
                         <div class="wp-checkbox-grid">
                             <label><input type="checkbox" value="wind" data-map-window-preference> <?php p($l->t('Wind')); ?></label>

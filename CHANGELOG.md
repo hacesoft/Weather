@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.8 (2026-12-17)
+
+- Digital zoom is now under Weather settings → Map. Map type stays at the top of the left menu.
+
+## 1.2.7 (2026-12-16)
+
+- Map type and digital zoom now appear at the top of the left menu on every tab.
+
+## 1.2.6 (2026-12-16)
+
+- Switch backgrounds directly on the map, use aerial imagery with labels and optionally zoom digitally up to level 22.
+
 ## 1.2.5 (2026-12-14)
 
 - If the connection to Open-Meteo fails, the server pauses new forecast requests for one minute. Wind, storms, synoptic charts and ALADIN can show a labelled older forecast saved less than an hour ago for the same area. Active layers retry automatically after the pause. The app skips ALADIN requests for areas entirely outside the wider European region.

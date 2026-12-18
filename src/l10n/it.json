@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Map type": "Tipo di mappa",
+    "Hiking and cycling": "Escursionismo e ciclismo",
+    "Aerial with labels": "Vista aerea con etichette",
+    "Digital zoom (20–22)": "Zoom digitale (20–22)",
     "Older forecast. Retrying automatically.": "Previsione precedente. Nuovo tentativo automatico.",
     "Floating map panels": "Pannelli mobili della mappa",
     "Invalid map panel settings.": "Impostazioni dei pannelli della mappa non valide.",

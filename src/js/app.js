@@ -1,3 +1,6 @@
+/* 2026-12-17 / 1.2.8: Digitální přiblížení v osobním nastavení mapy. */
+/* 2026-12-16 / 1.2.7: Typ mapy a digitální přiblížení v horní části nabídky na všech kartách. */
+/* 2026-12-16 / 1.2.6: Přepínání podkladů, letecká mapa s popisky a digitální přiblížení. */
 /* 2026-12-14 / 1.2.5: Označení starších polí a obnova po výpadku spojení. */
 /* 2026-12-12 / 1.2.3: Při posunu a zoomu se nejprve hledá čerstvé pole pokrývající mapu. */
 /* 2026-12-12 / 1.2.1: Mapové vrstvy respektují společnou prodlevu po HTTP 503. */
@@ -35,11 +38,15 @@
   });
   let oCoreApi = null;
   let fnStartupCleanup = null;
+
+  //** -------------------------------------------------------------------
   /** Vyhledá prvek Počasí podle ID
    * Vstupy: sId — ID DOM.
    * Výstup: prvek nebo null. Vedlejší účinky: čte DOM.
    */
   const fnElement = sId => document.getElementById(sId);
+
+  //** -------------------------------------------------------------------
   /** Najde kořen aplikace
    * Vstupy: žádné.
    * Výstup: kořen Počasí nebo null. Vedlejší účinky: čte DOM.
@@ -47,6 +54,8 @@
   function getAppRoot() {
     return document.getElementById('wp-app');
   }
+
+  //** -------------------------------------------------------------------
   /** Získá minimální verzi Core z atributu kořene
    * Vstupy: žádné.
    * Výstup: řetězec verze. Vedlejší účinky: čte DOM.
@@ -54,6 +63,8 @@
   function requiredCoreVersion() {
     return getAppRoot()?.dataset.requiredCoreVersion || '';
   }
+
+  //** -------------------------------------------------------------------
   /** Získá požadovanou verzi veřejného API Core
    * Vstupy: žádné.
    * Výstup: číslo verze API. Vedlejší účinky: čte DOM.
@@ -61,6 +72,8 @@
   function requiredCoreApiVersion() {
     return Number(getAppRoot()?.dataset.requiredCoreApiVersion || 1);
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí chybu spuštění a odkaz na Core
    * Vstupy: hRoot, sTitle, sDetail — kořen, nadpis a důvod chyby.
    * Výstup: void. Vedlejší účinky: nahradí obsah kořene.
@@ -83,6 +96,8 @@
     hActions.append(hLink);
     hRoot.append(hHeading, hMessage, hActions);
   }
+
+  //** -------------------------------------------------------------------
   /** Registruje identitu Počasí v modulu About
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění registraci Core, chybu zapisuje do konzole.
@@ -95,6 +110,8 @@
       console.warn('[Weather] Core about registration failed:', oError);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Vloží do kořene HTML šablonu Počasí
    * Vstupy: žádné.
    * Výstup: void, při chybě výjimka. Vedlejší účinky: klonuje šablonu a mění DOM.
@@ -108,11 +125,15 @@
     const hFragment = hTemplate.content ? hTemplate.content.cloneNode(true) : document.createRange().createContextualFragment(hTemplate.innerHTML);
     hRoot.replaceChildren(hFragment);
   }
+
+  //** -------------------------------------------------------------------
   /** Přeloží aplikační klíč přes Nextcloud
    * Vstupy: sText — anglický klíč.
    * Výstup: lokalizovaný text nebo klíč. Vedlejší účinky: bez zápisu.
    */
   const fnWeatherTranslate = sText => typeof t === 'function' ? t(APP, sText) : sText;
+
+  //** -------------------------------------------------------------------
   /** Zakóduje znaky citlivé v HTML
    * Vstupy: sText — hodnota vkládaná jako text.
    * Výstup: řetězec bezpečný pro HTML text a uvozované atributy. Vedlejší účinky: bez zápisu.
@@ -127,6 +148,7 @@
   let nForecastUnavailableUntil = 0;
   let oForecastUnavailableError = null;
 
+  //** -------------------------------------------------------------------
   /** Rozpozná společnou nedostupnost předpovědního zdroje.
    * Vstupy: oError — chyba API. Výstup: boolean. Vedlejší účinky: žádné.
    */
@@ -134,6 +156,7 @@
     return oError?.status === 503 && oError.reason === 'unavailable';
   }
 
+  //** -------------------------------------------------------------------
   /** Odešle požadavek na serverovou trasu Počasí
    * Vstupy: sPath, oOptions — relativní cesta a volby fetch, pokud jsou podporované.
    * Výstup: Promise s JSON odpovědí, při HTTP chybě výjimka. Vedlejší účinky: síťový požadavek s CSRF tokenem.
@@ -222,6 +245,7 @@
       storms: null,
       aladin: null
     },
+    digitalZoom: true,
     mapStyles: {
       weather: 'osm',
       radar: 'osm',
@@ -310,26 +334,36 @@
     96: ['Thunderstorm with hail', '⛈️', '⛈️'],
     99: ['Severe thunderstorm with hail', '⛈️', '⛈️']
   };
+
+  //** -------------------------------------------------------------------
   /** Najde štítek a denní/noční symbol WMO
    * Vstupy: nCode — WMO kód.
    * Výstup: trojice klíč a dva symboly. Vedlejší účinky: bez zápisu.
    */
   const fnDesc = nCode => oCodes[nCode] || ['Unknown weather', '🌡️', '🌡️'];
+
+  //** -------------------------------------------------------------------
   /** Vybere symbol počasí pro daný WMO kód
    * Vstupy: nCode, nIsDay — WMO kód, u hlavní aplikace i příznak dne.
    * Výstup: emoji. Vedlejší účinky: bez zápisu.
    */
   const fnIcon = (nCode, nIsDay = 1) => fnDesc(Number(nCode))[Number(nIsDay) ? 1 : 2];
+
+  //** -------------------------------------------------------------------
   /** Přeloží slovní popis WMO kódu
    * Vstupy: nCode — WMO kód.
    * Výstup: lokalizovaný popis počasí. Vedlejší účinky: bez zápisu.
    */
   const fnText = nCode => fnWeatherTranslate(fnDesc(Number(nCode))[0]);
+
+  //** -------------------------------------------------------------------
   /** Zaokrouhlí hodnotu pro zobrazení
    * Vstupy: nValue, nDecimals — číslo nebo číselný řetězec a počet desetinných míst.
    * Výstup: formátovaný řetězec nebo pomlčky. Vedlejší účinky: bez zápisu.
    */
   const fnRound = (nValue, nDecimals = 0) => Number.isFinite(Number(nValue)) ? Number(nValue).toFixed(nDecimals) : '--';
+
+  //** -------------------------------------------------------------------
   /** Naformátuje čas podle jazyka prohlížeče
    * Vstupy: sText — řetězec data a času.
    * Výstup: hodiny a minuty nebo pomlčky. Vedlejší účinky: bez zápisu.
@@ -342,6 +376,8 @@
       minute: '2-digit'
     });
   };
+
+  //** -------------------------------------------------------------------
   /** Připraví popisek kalendářního dne
    * Vstupy: sText — datum ISO bez času.
    * Výstup: název dne a datum. Vedlejší účinky: bez zápisu.
@@ -351,6 +387,8 @@
     day: 'numeric',
     month: 'numeric'
   });
+
+  //** -------------------------------------------------------------------
   /** Převede délku dne na text
    * Vstupy: nSeconds — sekundy.
    * Výstup: hodiny a minuty. Vedlejší účinky: bez zápisu.
@@ -359,11 +397,15 @@
     const nMinutes = Math.round(Number(nSeconds || 0) / 60);
     return Math.floor(nMinutes / 60) + ' h ' + String(nMinutes % 60).padStart(2, '0') + ' min';
   };
+
+  //** -------------------------------------------------------------------
   /** Přiřadí světovou stranu vstupnímu směru větru
    * Vstupy: nDegrees — meteorologický směr ve stupních.
    * Výstup: přeložená zkratka světové strany. Vedlejší účinky: bez zápisu.
    */
   const fnWindDir = nDegrees => [fnWeatherTranslate('N'), fnWeatherTranslate('NE'), fnWeatherTranslate('E'), fnWeatherTranslate('SE'), fnWeatherTranslate('S'), fnWeatherTranslate('SW'), fnWeatherTranslate('W'), fnWeatherTranslate('NW')][Math.round((Number(nDegrees) || 0) / 45) % 8];
+
+  //** -------------------------------------------------------------------
   /** Přepne indikátor načítání
    * Vstupy: bEnabled — příznak načítání.
    * Výstup: void. Vedlejší účinky: mění viditelnost indikátoru a hlášení.
@@ -372,6 +414,8 @@
     fnElement('wp-loading').hidden = !bEnabled;
     if (bEnabled) fnElement('wp-error').hidden = true;
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí aplikační chybu jako prostý text
    * Vstupy: oEvent — objekt chyby.
    * Výstup: void. Vedlejší účinky: ukončí indikátor načítání a zobrazí hlášení.
@@ -383,6 +427,8 @@
   }
   const sFocusableSelector = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   let hReturnFocus = null;
+
+  //** -------------------------------------------------------------------
   /** Změří aktuálně viditelnou plochu
    * Vstupy: žádné.
    * Výstup: obdélník okna prohlížeče. Vedlejší účinky: čte rozměry z prohlížeče.
@@ -401,6 +447,8 @@
       height: window.innerHeight
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Zpřístupní rozměry zobrazení mapě a dialogům
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: nastaví CSS proměnné a přepočte plovoucí panely.
@@ -426,6 +474,8 @@
     if (!fnElement('wp-location-popover')?.hidden) positionLocationPopover();
     if (!fnElement('wp-floating-location-results')?.hidden) positionFloatingLocationResults();
   }
+
+  //** -------------------------------------------------------------------
   /** Získá rozhraní rozvržení Core
    * Vstupy: žádné.
    * Výstup: objekt API nebo null. Vedlejší účinky: bez zápisu.
@@ -433,6 +483,8 @@
   function coreLayoutApi() {
     return oCoreApi?.layout || null;
   }
+
+  //** -------------------------------------------------------------------
   /** Doplní výchozí CSS třídy o názvy z Core
    * Vstupy: žádné.
    * Výstup: objekt se jmény tříd rozvržení. Vedlejší účinky: bez zápisu.
@@ -450,6 +502,8 @@
       scrollArea: 'hc-shared-app-core-scroll-area'
     }, oLayoutApi?.classes || {});
   }
+
+  //** -------------------------------------------------------------------
   /** Nastaví CSS třídy na předaném prvku
    * Vstupy: hElement, sClasses — prvek a seznam tříd oddělený mezerami.
    * Výstup: void. Vedlejší účinky: mění classList.
@@ -457,6 +511,8 @@
   function addClass(hElement, sClasses) {
     if (hElement && sClasses) String(sClasses).split(/\s+/).filter(Boolean).forEach(/** Zpracuje právě procházenou položku. Vstupy: sClass (řetězec). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */sClass => hElement.classList.add(sClass));
   }
+
+  //** -------------------------------------------------------------------
   /** Přiřadí společné třídy Core částem aplikace
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění classList prvků.
@@ -471,6 +527,8 @@
     ['wp-tab-overview', 'wp-tab-warnings'].forEach(/** Zpracuje právě procházenou položku. Vstupy: sId (řetězec). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */sId => addClass(fnElement(sId), oClasses.scrollArea));
     document.querySelectorAll('.wp-section,.wp-card,.wp-hero,.wp-forecast-board,.wp-map-section,.wp-weather-map').forEach(/** Zpracuje právě procházenou položku. Vstupy: hElement (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hElement => addClass(hElement, oClasses.surface));
   }
+
+  //** -------------------------------------------------------------------
   /** Rozpozná kartu Mapy
    * Vstupy: sTab — identifikátor karty.
    * Výstup: boolean. Vedlejší účinky: bez zápisu.
@@ -478,6 +536,8 @@
   function isWeatherMapTab(sTab) {
     return sTab === 'map';
   }
+
+  //** -------------------------------------------------------------------
   /** Zjistí zvolenou vrstvu otevřené mapy
    * Vstupy: žádné.
    * Výstup: identifikátor vrstvy nebo null. Vedlejší účinky: čte stav aplikace.
@@ -485,6 +545,8 @@
   function activeMapKind() {
     return oState.activeTab === 'map' ? oState.activeMapLayer : null;
   }
+
+  //** -------------------------------------------------------------------
   /** Aktualizuje rozměry a naplánuje vykreslení vrstvy
    * Vstupy: sReason — důvod změny rozvržení.
    * Výstup: void. Vedlejší účinky: mění CSS a plán kreslení.
@@ -493,6 +555,8 @@
     updateViewportVars();
     if (activeMapKind()) scheduleMapRender(true);
   }
+
+  //** -------------------------------------------------------------------
   /** Předá požadavek na přepočet řadičům Core
    * Vstupy: sReason — důvod přepočtu.
    * Výstup: void. Vedlejší účinky: mění rozvržení a plán kreslení.
@@ -517,6 +581,8 @@
     }
     renderActiveAfterCoreLayout(sReason);
   }
+
+  //** -------------------------------------------------------------------
   /** Sloučí opakované požadavky na přepočet rozvržení
    * Vstupy: sReason — důvod přepočtu.
    * Výstup: void. Vedlejší účinky: nahrazuje časovač.
@@ -525,6 +591,8 @@
     clearTimeout(oState.layoutResizeTimer);
     oState.layoutResizeTimer = setTimeout(/** Vyvolá odloženou aktualizaci. Vstupy: žádné. Výstup: void. Vedlejší účinky: aktualizuje UI. */() => renderActiveAfterCoreLayout(sReason), 80);
   }
+
+  //** -------------------------------------------------------------------
   /** Nastaví pozorování rozvržení a karet přes Core
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: niči staré a vytváří nové řadiče a posluchače.
@@ -544,6 +612,8 @@
       } catch (oIgnoredError) {}
     });
     oState.layoutViewControllers = [];
+
+    //** -------------------------------------------------------------------
     /** Zpracuje nové rozměry pracovní plochy
      * Vstupy: oMetrics — metriky dodané Core.
      * Výstup: void. Vedlejší účinky: uloží režim do datového atributu a plánuje přepočet.
@@ -569,6 +639,8 @@
     });
     refreshActiveLayout('core-init');
   }
+
+  //** -------------------------------------------------------------------
   /** Otevře nebo sbalí levou nabídku.
    * Vstupy: bOpen — požadovaný stav otevření.
    * Výstup: void. Vedlejší účinky: posune panel s ouškem, upraví přístupnost a případně vrátí fokus.
@@ -589,6 +661,7 @@
     hButton.title = sLabel;
   }
 
+  //** -------------------------------------------------------------------
   /** Přesune ovladače mapy a připraví levou výsuvnou nabídku.
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: přesune ovladače do panelu a připojí posluchače.
@@ -615,7 +688,9 @@
       hHeading.textContent = fnWeatherTranslate('Menu');
       hPanel.setAttribute('aria-labelledby', hHeading.id);
       const hHome = fnElement('wp-map-home');
-      hPanel.append(hHeading, hHome, hTabs, hActions);
+      const hBackground = fnElement('wp-background-settings');
+      hPanel.append(hHeading, hBackground, hHome, hTabs, hActions);
+      hBackground.hidden = false;
       hRail.append(hButton, hPanel);
       hDock.append(hRail);
       hHeader.after(hDock);
@@ -668,10 +743,16 @@
         hElement.append(hButton2);
         hMap.append(hElement);
       });
+      const hPicker = fnElement('wp-basemap-picker');
+      const hQuick = fnElement('wp-menu-style').cloneNode(true);
+      hQuick.id = 'wp-quick-style';
+      hQuick.title = fnWeatherTranslate('Choose map background');
+      hPicker.append(hQuick);
       prepareMapWindows(hMap);
     }
   }
 
+  //** -------------------------------------------------------------------
   /** Vytvoří samostatnou vrstvu oken nad mapou a přesune do ní detaily vrstev.
    * Vstupy: hMap — mapa.
    * Výstup: void. Vedlejší účinky: přesune obsah a připojí posluchače.
@@ -699,6 +780,7 @@
     });
   }
 
+  //** -------------------------------------------------------------------
   /** Přidá společnou lištu, sbalení legendy či zavření bodu a přesun okna myší, dotykem i klávesnicí.
    * Vstupy: hWindow — okno, sKind — identifikátor paletky, fnClose — volitelná obsluha zavření bodu. Bez ní vznikne sbalitelná legenda.
    * Výstup: prvek s obsahem. Vedlejší účinky: mění DOM a registruje posluchače.
@@ -754,11 +836,15 @@
 
     let oDrag = null;
     let oWrite = Promise.resolve();
+
+    //** -------------------------------------------------------------------
     /** Vypočte prostor, kterým může okno cestovat. Vstupy: žádné. Výstup: šířka a výška v pixelech. Vedlejší účinky: čte rozměry. */
     const fnTravel = () => ({
       nWidth: Math.max(0, hOverlay.clientWidth - hWindow.offsetWidth - 16),
       nHeight: Math.max(0, hOverlay.clientHeight - hWindow.offsetHeight - 16)
     });
+
+    //** -------------------------------------------------------------------
     /** Přepočte uložené poměry na pixely. Vstupy: žádné. Výstup: void. Vedlejší účinky: posune okno do viditelných hranic mapy. */
     const fnPosition = () => {
       if (hWindow.hidden || !hWindow.offsetWidth) return;
@@ -768,6 +854,8 @@
       hWindow.style.left = (8 + Math.min(nWidth, (bLegend ? hOverlay.clientWidth - 16 : nWidth) * oPosition.x)) + 'px';
       hWindow.style.top = (8 + Math.min(nHeight, (bLegend ? hOverlay.clientHeight - 16 : nHeight) * oPosition.y)) + 'px';
     };
+
+    //** -------------------------------------------------------------------
     /** Převede posun na poměrnou pozici. Vstupy: nLeft a nTop — souřadnice v pixelech. Výstup: void. Vedlejší účinky: aktualizuje pozici v paměti i DOM. */
     const fnMove = (nLeft, nTop) => {
       const oPrevious = oState.mapWindowPositions[sKind] || MAP_WINDOW_DEFAULTS[sKind];
@@ -780,6 +868,8 @@
       oState.mapWindowPositions[sKind] = { x: nX, y: nY };
       fnPosition();
     };
+
+    //** -------------------------------------------------------------------
     /** Zařadí poslední přesun k zápisu. Vstupy: žádné. Výstup: void. Vedlejší účinky: serializuje požadavky této paletky. */
     const fnSave = () => {
       const oPosition = oState.mapWindowPositions[sKind];
@@ -789,6 +879,8 @@
         body: JSON.stringify({ window: sKind, ...oPosition })
       })).catch(showError);
     };
+
+    //** -------------------------------------------------------------------
     /** Přenese okno do popředí. Vstupy: žádné. Výstup: void. Vedlejší účinky: mění pořadí vykreslení oken. */
     const fnRaise = () => {
       const nTopOrder = Number(hOverlay.dataset.windowOrder || 0) + 1;
@@ -837,6 +929,7 @@
     return hBody;
   }
 
+  //** -------------------------------------------------------------------
   /** Otevře nebo přenese do popředí mapové okno.
    * Vstupy: hWindow — detail vrstvy nebo bodu.
    * Výstup: void. Vedlejší účinky: zpřístupní a přemístí okno.
@@ -847,6 +940,7 @@
     hWindow.dispatchEvent(new Event('wp-reveal-map-window'));
   }
 
+  //** -------------------------------------------------------------------
   /** Ověří, zda má uživatel paletku povolenou.
    * Vstupy: sKind — identifikátor paletky. Výstup: boolean. Vedlejší účinky: žádné.
    */
@@ -854,6 +948,7 @@
     return !oState.settings?.hiddenMapWindows?.includes(sKind);
   }
 
+  //** -------------------------------------------------------------------
   /** Na omezené ploše zobrazí vždy jen paletku v popředí.
    * Vstupy: žádné. Výstup: void. Vedlejší účinky: přepočte viditelnost paletek.
    */
@@ -867,6 +962,7 @@
     for (const hWindow of hOverlay.children) hWindow.classList.toggle('is-background-window', Boolean(hFront && hWindow !== hFront));
   }
 
+  //** -------------------------------------------------------------------
   /** Promítne viditelnost vrstev a osobní předvolby do otevřených paletek.
    * Vstupy: sSelected — vybraná vrstva nebo null, bRaise — příznak změny aktivní vrstvy.
    * Výstup: void. Vedlejší účinky: zavře zakázané paletky a podle potřeby zobrazí vybraný detail.
@@ -893,6 +989,7 @@
 
   const oWorkspaceWrites = new Map();
 
+  //** -------------------------------------------------------------------
   /** Uloží změněnou osobní volbu na server bez přepsání ostatních nastavení.
    * Vstupy: sSetting — klíč předvolby, oValue — její hodnota.
    * Výstup: void. Vedlejší účinky: řadí zápisy stejného klíče a oznamuje chybu.
@@ -916,6 +1013,7 @@
     oWorkspaceWrites.set(sSetting, oNext);
   }
 
+  //** -------------------------------------------------------------------
   /** Obnoví osobní volby před prvním vykreslením.
    * Vstupy: oWorkspace — ověřené předvolby z Nextcloudu. Výstup: void.
    * Vedlejší účinky: mění kartu, stav mapy a ovládací prvky.
@@ -926,7 +1024,9 @@
       oState.activeMapLayer = oWorkspace.layers.active;
       for (const sKind of WEATHER_LAYERS) oState.layerVisible[sKind] = oWorkspace.layers.enabled.includes(sKind);
     }
+    oState.digitalZoom = oWorkspace.digitalZoom !== false;
     if (oWorkspace.style && !oWorkspaceWrites.has('style')) oState.mapStyles.weather = oWorkspace.style;
+    refreshMapProviderOptions();
     if (oWorkspace.windLevel && !oWorkspaceWrites.has('windLevel')) setWindLevel(oWorkspace.windLevel);
     if (oWorkspace.aladinMetric && !oWorkspaceWrites.has('aladinMetric')) setAladinMetric(oWorkspace.aladinMetric);
     if (oWorkspace.synopticOptions && !oWorkspaceWrites.has('synopticOptions')) {
@@ -936,6 +1036,7 @@
     if (oWorkspace.tab === 'map' || oWorkspace.viewport) oState.locationAutoStarted = true;
   }
 
+  //** -------------------------------------------------------------------
   /** Uloží ručně nastavený pohled bez průběžných vzorků geolokace.
    * Vstupy: žádné. Výstup: void. Vedlejší účinky: ukládá střed a přiblížení mapy.
    */
@@ -943,12 +1044,13 @@
     const oView = oState.mapViews.weather;
     if (!oView || oState.locationFollow?.isEnabled?.()) return;
     saveWorkspacePreference('viewport', {
-      lat: Number(fnRound(oView.lat, 5)),
+      lat: Number(fnRound(oView.lat, 7)),
       lon: ((oView.lon + 540) % 360 + 360) % 360 - 180,
       zoom: oView.zoom
     });
   }
 
+  //** -------------------------------------------------------------------
   /** Spustí ovládání, rozvržení, nastavení a první předpověď
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: váže události, čte nastavení a předpověď ze serveru, mění UI.
@@ -974,6 +1076,8 @@
       showError(oEvent);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připojí posluchače interakcí aplikace
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: registruje události na DOM a okně.
@@ -1097,21 +1201,9 @@
     document.querySelectorAll('[data-map-zoom-in]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hButton (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hButton => hButton.addEventListener('click', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => changeMapZoom(hButton.dataset.mapZoomIn, 1)));
     document.querySelectorAll('[data-map-zoom-out]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hButton (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hButton => hButton.addEventListener('click', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => changeMapZoom(hButton.dataset.mapZoomOut, -1)));
     document.querySelectorAll('[data-map-reset]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hButton (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hButton => hButton.addEventListener('click', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => resetMapView(hButton.dataset.mapReset, true)));
-    document.querySelectorAll('[data-map-style]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hSel (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hSel => hSel.addEventListener('change',
-    /** Obslouží registrovanou událost ovládání
-     * Vstupy: žádné.
-     * Výstup: void nebo Promise<void>. Vedlejší účinky: předá akci příslušnému ovladači, může měnit stav nebo DOM.
-     */
-    () => {
-      const sKind = hSel.dataset.mapStyle || 'weather';
-      oState.mapStyles[sKind] = hSel.value;
-      if (sKind === 'weather') {
-        saveWorkspacePreference('style', hSel.value);
-        renderActiveWeatherLayer(true);
-      } else {
-        renderMapKind(sKind, true);
-      }
-    }));
+    for (const hSelect of document.querySelectorAll('[data-map-style]')) {
+      hSelect.addEventListener('change', changeWeatherBackground);
+    }
     document.querySelectorAll('[data-external-map]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hLink (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hLink => hLink.addEventListener('click',
     /** Obslouží registrovanou událost ovládání
      * Vstupy: oEvent — událost DOM, pokud ji obsluha používá.
@@ -1163,6 +1255,8 @@
     window.visualViewport?.addEventListener('resize', fnOnViewport);
     window.visualViewport?.addEventListener('scroll', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => scheduleCoreLayoutRefresh('viewport-scroll'));
   }
+
+  //** -------------------------------------------------------------------
   /** Posune nabídku tak, aby byla vybraná karta vidět
    * Vstupy: hButton — tlačítko karty.
    * Výstup: void. Vedlejší účinky: mění pozici posuvu.
@@ -1182,6 +1276,8 @@
       } catch (oFallbackError) {}
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne kartu a obsluhu mapových vrstev
    * Vstupy: sTab — identifikátor karty.
    * Výstup: void. Vedlejší účinky: mění UI, časovače a stav, může číst data a požádat o polohu.
@@ -1227,6 +1323,8 @@
     }
     requestAnimationFrame(/** Naváže stav rozhraní po vykreslení. Vstupy: žádné. Výstup: void. Vedlejší účinky: mění zaměření nebo rozvržení. */() => refreshActiveLayout('tab-after-load'));
   }
+
+  //** -------------------------------------------------------------------
   /** Určí společný klíč mapového podkladu
    * Vstupy: sKind — identifikátor mapy nebo vrstvy.
    * Výstup: klíč mapy. Vedlejší účinky: bez zápisu.
@@ -1234,6 +1332,8 @@
   function sharedMapKey(sKind) {
     return ['weather', 'map'].includes(sKind) || WEATHER_LAYERS.includes(sKind) ? 'weather' : sKind;
   }
+
+  //** -------------------------------------------------------------------
   /** Určí existující aktivní vrstvu
    * Vstupy: sKind — požadovaný identifikátor vrstvy.
    * Výstup: platný klíč vrstvy. Vedlejší účinky: čte stav.
@@ -1241,6 +1341,8 @@
   function sharedMapLayer(sKind) {
     return WEATHER_LAYERS.includes(sKind) ? sKind : oState.activeMapLayer || 'radar';
   }
+
+  //** -------------------------------------------------------------------
   /** Najde mapu zadané vrstvy
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: prvek mapy nebo null. Vedlejší účinky: čte DOM.
@@ -1248,6 +1350,8 @@
   function mapElement(sKind) {
     return fnElement('wp-weather-map') || fnElement(`wp-${sKind === 'storms' ? 'storm' : sKind}-map`);
   }
+
+  //** -------------------------------------------------------------------
   /** Najde kontejner dlaždic podkladu
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: prvek podkladu nebo null. Vedlejší účinky: čte DOM.
@@ -1255,6 +1359,8 @@
   function mapBaseElement(sKind) {
     return fnElement('wp-weather-base-layer') || fnElement(`wp-${sKind === 'storms' ? 'storm' : sKind}-base`) || fnElement('wp-osm-layer');
   }
+
+  //** -------------------------------------------------------------------
   /** Najde značku polohy na mapě
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: prvek značky nebo null. Vedlejší účinky: čte DOM.
@@ -1262,6 +1368,8 @@
   function mapMarkerElement(sKind) {
     return fnElement('wp-weather-marker') || fnElement(`wp-${sKind === 'storms' ? 'storm' : sKind}-marker`);
   }
+
+  //** -------------------------------------------------------------------
   /** Překreslí aktivní meteorologické vrstvy
    * Vstupy: bReset — příznak obnovy.
    * Výstup: void. Vedlejší účinky: mění mapu a plánuje načítání.
@@ -1270,6 +1378,8 @@
     const sLayer = activeMapKind() || oState.activeMapLayer || 'radar';
     renderMapKind(sLayer, bReset);
   }
+
+  //** -------------------------------------------------------------------
   /** Rozhodne, zda je daná vrstva právě vidět
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: boolean. Vedlejší účinky: čte stav.
@@ -1277,6 +1387,8 @@
   function layerIsVisible(sKind) {
     return oState.activeTab === 'map' && Boolean(oState.layerVisible[sKind]);
   }
+
+  //** -------------------------------------------------------------------
   /** Spustí načtení dat zvolené vrstvy
    * Vstupy: sLayer — identifikátor vrstvy.
    * Výstup: void. Vedlejší účinky: může spustit síťový požadavek nebo časovač.
@@ -1284,6 +1396,8 @@
   function ensureActiveMapLayerData(sLayer) {
     if (sLayer === 'radar') ensureRadar();else if (sLayer === 'wind') ensureWindMap();else if (sLayer === 'storms') ensureStormMap();else if (sLayer === 'aladin') ensureAladinMap();else if (sLayer === 'synoptic') scheduleSynopticField();
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne vrstvu a její ovládání
    * Vstupy: sKind, bRender — identifikátor vrstvy a příznak interaktivního přepnutí.
    * Výstup: void. Vedlejší účinky: mění aktivní vrstvu, stav DOM, časovače a načítání.
@@ -1341,6 +1455,8 @@
     }
     updateLocationFollowUi();
   }
+
+  //** -------------------------------------------------------------------
   /** Zapojí kliknutí, posun, zoom a dotyková gesta mapy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: registruje mapové posluchače.
@@ -1393,6 +1509,8 @@
       const nDelta = nTarget - getMapSpec(sKind).zoom;
       if (nDelta) zoomMapAt(sKind, nDelta, (oFirstTouch.x + oSecondTouch.x) / 2, (oFirstTouch.y + oSecondTouch.y) / 2);
     });
+
+    //** -------------------------------------------------------------------
     /** Ukončí zpracování dotyku nad mapou
      * Vstupy: oEvent — koncová událost ukazatele.
      * Výstup: void. Vedlejší účinky: mění evidenci dotyků a ukončuje pohyb mapy.
@@ -1464,6 +1582,8 @@
         renderActiveWeatherLayer(true);
       });
     });
+
+    //** -------------------------------------------------------------------
     /** Zachytí ukončení posunu před navazujícím zpracováním
      * Vstupy: oEvent — událost ukazatele.
      * Výstup: void. Vedlejší účinky: mění evidenci dotyků, posunu nebo výběru.
@@ -1505,6 +1625,7 @@
      * Výstup: void nebo Promise<void>. Vedlejší účinky: předá akci příslušnému ovladači, může měnit stav nebo DOM.
      */
     oEvent => {
+      if (oEvent.target.closest?.('#wp-basemap-picker')) return;
       oEvent.preventDefault();
       zoomMapAt(activeMapKind() || 'radar', oEvent.deltaY < 0 ? 1 : -1, oEvent.clientX, oEvent.clientY, true, true);
       saveWorkspaceViewport();
@@ -1521,6 +1642,8 @@
     });
     fnElement('wp-map-follow')?.addEventListener('click', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => startLocationTracking(true));
   }
+
+  //** -------------------------------------------------------------------
   /** Otevře sdílené nastavení mapové cache
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: inicializuje panel Core v nastavení.
@@ -1547,6 +1670,8 @@
       if (oCore?.notifications?.error) oCore.notifications.error(sMessage);else alert(sMessage);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Předá klíč Mapy.com správě poskytovatelů Core
    * Vstupy: sMapyApiKey, bActivate — text klíče a příznak aktivace.
    * Výstup: Promise s výsledkem podle Core. Vedlejší účinky: volá Core a může uložit konfiguraci poskytovatele.
@@ -1563,6 +1688,8 @@
       activate: bActivate
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Aktualizuje dostupnost mapových poskytovatelů
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: načte konfiguraci Core a přepíše stav v paměti.
@@ -1582,6 +1709,8 @@
       console.warn('[Weather] Core map provider status failed:', oError);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Zjistí dostupnost nakonfigurovaného Mapy.com
    * Vstupy: žádné.
    * Výstup: boolean. Vedlejší účinky: čte stav aplikace.
@@ -1598,6 +1727,8 @@
    * @param {Function} fnTranslate Lokalizuje anglický klíč.
    * @returns {Promise<void>} Načte politiku a případně vytvoří ovladač; změna ihned zapíše pouze konfiguraci této aplikace.
    */
+
+  //** -------------------------------------------------------------------
   /** Připojí administrátorskou volbu omezení About
    * Vstupy: hHost, oSharedCore, sAppId, fnTranslate — cílový prvek, Core, ID aplikace a překladová funkce.
    * Výstup: Promise<void>. Vedlejší účinky: čte politiku Core, registruje ovladač a při změně zapisuje do aplikačního API.
@@ -1675,6 +1806,8 @@
       delete hHost.dataset.hcAboutLoading;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Otevře nastavení na kartě polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění modální stav, zaměření a načte správní údaje.
@@ -1697,6 +1830,8 @@
     updateViewportVars();
     requestAnimationFrame(/** Naváže stav rozhraní po vykreslení. Vstupy: žádné. Výstup: void. Vedlejší účinky: mění zaměření nebo rozvržení. */() => hModal?.querySelector(sFocusableSelector)?.focus());
   }
+
+  //** -------------------------------------------------------------------
   /** Zavře nastavení a vrátí zaměření do aplikace
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a zaměření.
@@ -1712,6 +1847,8 @@
     hReturnFocus = null;
   }
   /** Připojí kartu About do nastavení. Bez parametrů a návratové hodnoty. Uloží vazbu pro úklid. */
+
+  //** -------------------------------------------------------------------
   /** Připojí společnou kartu About v nastavení
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění stav karty, Core načte aplikační metadata.
@@ -1733,6 +1870,8 @@
       console.warn('[Weather] About could not be mounted:', oError);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Přizpůsobí patičku a uložení otevřené kartě
    * Vstupy: sTab — identifikátor karty nastavení.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -1747,6 +1886,8 @@
     }
     if (hNote) hNote.hidden = bReadOnlyTab;
   }
+
+  //** -------------------------------------------------------------------
   /** Vrátí dialog do výchozího umístění
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: odstraní vlastní styl a resetuje stav tažení.
@@ -1761,6 +1902,8 @@
     hModal.style.transform = '';
     hModal.dataset.dragged = '0';
   }
+
+  //** -------------------------------------------------------------------
   /** Připojí tažení dialogu myší
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: registruje události ukazatele.
@@ -1772,6 +1915,8 @@
     if (!hOverlay || !hModal || !hHandle || hHandle.dataset.dragBound === '1') return;
     hHandle.dataset.dragBound = '1';
     let oDrag = null;
+
+    //** -------------------------------------------------------------------
     /** Omezí číslo na rozsah
      * Vstupy: nValue, nMin, nMax — hodnota, dolní a horní mez.
      * Výstup: omezené číslo. Vedlejší účinky: bez zápisu.
@@ -1838,6 +1983,8 @@
       oDrag = null;
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí zvolenou kartu nastavení
    * Vstupy: sTab — identifikátor karty.
    * Výstup: void. Vedlejší účinky: mění DOM a podle karty načte administraci nebo About.
@@ -1853,6 +2000,8 @@
     }
     if (sTab === 'about') mountAboutInSettings();
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí aktuálně zvolený zdroj polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: aktualizuje text souhrnu.
@@ -1876,6 +2025,8 @@
     if (fnElement('wp-user-default-summary')) fnElement('wp-user-default-summary').textContent = sName;
     if (fnElement('wp-user-default-detail')) fnElement('wp-user-default-detail').textContent = sDetail;
   }
+
+  //** -------------------------------------------------------------------
   /** Zapne nebo utlumí ovládání ruční polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: nastaví třídu sekce ruční polohy.
@@ -1884,11 +2035,14 @@
     const sMode = document.querySelector('input[name="location-mode"]:checked')?.value || 'admin';
     fnElement('wp-manual-location').classList.toggle('disabled', sMode !== 'manual');
   }
+
+  //** -------------------------------------------------------------------
   /** Naplní formulář aktuálním uživatelským nastavením
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a výběr ruční polohy.
    */
   function renderSettings() {
+    fnElement('wp-digital-zoom').checked = oState.digitalZoom;
     const oSettings = oState.settings || {};
     Array.from(document.querySelectorAll('input[name="location-mode"]')).find(/** Rozpozná hledanou položku. Vstupy: hOption (prvek DOM). Výstup: boolean. Vedlejší účinky: bez zápisu. */hOption => hOption.value === oSettings.locationMode)?.click();
     fnElement('wp-admin-default-label').textContent = oSettings.adminDefault ? '(' + oSettings.adminDefault.name + ')' : '';
@@ -1909,6 +2063,8 @@
     toggleManual();
     updateUserDefaultSummary();
   }
+
+  //** -------------------------------------------------------------------
   /** Určí polohu z režimu nastavení a načte předpověď
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: může požádat o geolokaci, čte předpověď a mění stav.
@@ -1943,6 +2099,8 @@
     }
     await loadWeather(oLocation);
   }
+
+  //** -------------------------------------------------------------------
   /** Získá jednorázovou polohu zařízení přes Core
    * Vstupy: žádné.
    * Výstup: Promise s polohou. Vedlejší účinky: čte geolokaci a ukončuje pozorování.
@@ -1970,6 +2128,8 @@
       let oTracker = null,
         bPendingDestroy = false,
         bSettled = false;
+
+      //** -------------------------------------------------------------------
       /** Ukončí jednorázové sledování polohy.
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: uvolní sledování nebo označí nutnost ho uvolnit po jeho založení.
@@ -2017,6 +2177,8 @@
       }
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Načte předpověď a nastaví aktivní polohu
    * Vstupy: oLocation — objekt polohy se souřadnicemi a zónou.
    * Výstup: Promise<void>. Vedlejší účinky: volá API, obnovuje mapu a přehled.
@@ -2052,6 +2214,8 @@
       showError(oEvent);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Převede řady poskytovatele na záznamy po hodinách
    * Vstupy: žádné.
    * Výstup: pole hodinových hodnot. Vedlejší účinky: čte uloženou předpověď.
@@ -2080,6 +2244,8 @@
       cape: oHourly.cape?.[nIndex2]
     })).slice(nIndex);
   }
+
+  //** -------------------------------------------------------------------
   /** Převede denní řady na záznamy po dnech
    * Vstupy: žádné.
    * Výstup: pole denních předpovědí. Vedlejší účinky: čte uloženou předpověď.
@@ -2102,6 +2268,8 @@
       gust: oDaily.wind_gusts_10m_max?.[nIndex]
     }));
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí přehled aktivní předpovědi
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM přehledu a souvisejících panelů.
@@ -2138,6 +2306,8 @@
     if (oState.radar) renderRadarBase();
     fnElement('wp-error').hidden = true;
   }
+
+  //** -------------------------------------------------------------------
   /** Sestaví součást detailu počasí
    * Vstupy: sIcon, sLabel, sValue — symbol, popisek a hodnota.
    * Výstup: řetězec HTML. Vedlejší účinky: bez zápisu.
@@ -2145,6 +2315,8 @@
   function detail(sIcon, sLabel, sValue) {
     return `<div class="wp-detail"><span>${sIcon}</span><small>${fnEscape(sLabel)}</small><strong>${fnEscape(sValue)}</strong></div>`;
   }
+
+  //** -------------------------------------------------------------------
   /** Aktualizuje ukazatel polohy slunce v průběhu dne
    * Vstupy: sSunrise, sSunset — časy východu a západu.
    * Výstup: void. Vedlejší účinky: nastavuje polohu prvku v DOM.
@@ -2159,6 +2331,8 @@
     hElement.style.left = nDayFraction * 100 + '%';
     hElement.classList.toggle('night', nNow < nSunrise || nNow > nSunset);
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere hodinové kroky pro stručnou předpověď
    * Vstupy: aHours — pole hodin.
    * Výstup: pole vybraných hodin. Vedlejší účinky: bez zápisu.
@@ -2167,6 +2341,8 @@
     const aIndexes = [0, 1, 2, 3, 5, 7, 9, 12, 15, 18, 21];
     return aIndexes.map(/** Převede položku do výstupního pole. Vstupy: nIndex (číslo). Výstup: odvozená položka. Vedlejší účinky: bez externího zápisu. */nIndex => aHours[nIndex]).filter(Boolean);
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí stručnou hodinovou a denní předpověď
    * Vstupy: aHours, aDays — hodinové a denní záznamy.
    * Výstup: void. Vedlejší účinky: mění obsah DOM.
@@ -2179,6 +2355,8 @@
     if (hDaily) hDaily.innerHTML = aDays.slice(0, 7).map(/** Převede položku do výstupního pole. Vstupy: oDay (objekt nebo vzorek). Výstup: odvozená položka. Vedlejší účinky: bez externího zápisu. */oDay => `<article class="wp-day-mini"><time>${fnEscape(fnFmtDay(oDay.time))}</time><div class="wp-mini-icon">${fnIcon(oDay.code, 1)}</div><strong>${fnRound(oDay.max)}°/${fnRound(oDay.min)}°</strong><small>🌧 ${fnRound(oDay.prob)}% · 💨 ${fnRound(oDay.wind)} km/h</small></article>`).join('');
     renderTemperatureTrend(aHourSample);
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí křivku průběhu teploty
    * Vstupy: aRows — hodinové záznamy.
    * Výstup: void. Vedlejší účinky: mění obsah grafu v DOM.
@@ -2213,6 +2391,8 @@
     hSvg.innerHTML = `<path d="${sArea}" fill="color-mix(in srgb, var(--color-primary-element) 20%, transparent)"></path><path d="${sPath}" fill="none" stroke="var(--color-primary-element)" stroke-width="3" vector-effect="non-scaling-stroke"></path>${aPoints.map(/** Převede položku do výstupního pole. Vstupy: oPoint (objekt nebo vzorek). Výstup: odvozená položka. Vedlejší účinky: bez externího zápisu. */oPoint => `<circle cx="${oPoint.x}" cy="${oPoint.y}" r="3.2" fill="var(--color-primary-element)"></circle><text x="${oPoint.x}" y="${Math.max(12, oPoint.y - 8)}" text-anchor="middle" font-size="12" fill="currentColor">${fnRound(oPoint.t)}°</text>`).join('')}`;
     if (fnElement('wp-trend-range')) fnElement('wp-trend-range').textContent = `${fnRound(nMin)}–${fnRound(nMax)} °C · ${fnWeatherTranslate('1 h → 2–3 h steps')}`;
   }
+
+  //** -------------------------------------------------------------------
   /** Najde plovoucí seznam výsledků hledání
    * Vstupy: žádné.
    * Výstup: prvek seznamu nebo null. Vedlejší účinky: čte DOM.
@@ -2220,6 +2400,8 @@
   function floatingLocationBox() {
     return fnElement('wp-floating-location-results');
   }
+
+  //** -------------------------------------------------------------------
   /** Skryje výsledky vyhledávání
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a ruší uložené ukotvení.
@@ -2232,6 +2414,8 @@
     hResults.innerHTML = '';
     oState.floatingLocationAnchor = null;
   }
+
+  //** -------------------------------------------------------------------
   /** Umístí výsledky k vyhledávacímu poli v mezích okna
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: měří a mění CSS souřadnice.
@@ -2260,6 +2444,8 @@
     hResults.style.width = nWidth + 'px';
     hResults.style.maxHeight = Math.min(300, nMaxHeight) + 'px';
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí plovoucí seznam
    * Vstupy: hAnchor, sHtml — ukotvující prvek a již sestavený HTML obsah.
    * Výstup: void. Vedlejší účinky: mění DOM a ukládá ukotvení.
@@ -2273,6 +2459,8 @@
     hResults.setAttribute('aria-hidden', 'false');
     positionFloatingLocationResults();
   }
+
+  //** -------------------------------------------------------------------
   /** Vyhledá města pro uživatelské nastavení
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: volá geokódování a vykreslí výsledky.
@@ -2296,6 +2484,8 @@
       showFloatingLocationResults(oInput, '<div class="wp-error-inline">' + fnEscape(oEvent.message) + '</div>');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere ruční uživatelskou polohu
    * Vstupy: nX — záznam vybraného místa.
    * Výstup: void. Vedlejší účinky: mění formulář a dočasný výběr.
@@ -2309,6 +2499,8 @@
     renderSelectedManual();
     toggleManual();
   }
+
+  //** -------------------------------------------------------------------
   /** Vyhledá města pro výchozí polohu správce
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: volá geokódování a vykreslí výsledky.
@@ -2332,6 +2524,8 @@
       showFloatingLocationResults(oInput, '<div class="wp-error-inline">' + fnEscape(oEvent.message) + '</div>');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Přenese výsledek geokódování do správcovského formuláře
    * Vstupy: nX — záznam vybraného místa.
    * Výstup: void. Vedlejší účinky: vyplní jméno, souřadnice a zónu.
@@ -2349,6 +2543,8 @@
     hideFloatingLocationResults();
     renderAdminCurrent();
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí vybranou ruční polohu
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a souhrn.
@@ -2363,6 +2559,8 @@
     fnElement('wp-selected-location').innerHTML = `<strong>📍 ${fnEscape(oSelectedPlace.label || oSelectedPlace.name)}</strong><small>${fnRound(oSelectedPlace.latitude, 4)}, ${fnRound(oSelectedPlace.longitude, 4)}</small><button type="button" class="wp-map-link">🗺️ ${fnEscape(fnWeatherTranslate('Show on map'))}</button>`;
     fnElement('wp-selected-location').querySelector('.wp-map-link')?.addEventListener('click', /** Předá událost ovládání do funkce Počasí. Vstupy: žádné. Výstup: void nebo Promise<void>. Vedlejší účinky: může změnit DOM, stav nebo požádat o data. */() => openExternalMap(oSelectedPlace));
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí stav poskytovatele Mapy.com pro uživatele
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -2373,6 +2571,8 @@
       fnElement('wp-user-mapy-key-status').textContent = sStatus;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Uloží volby na právě otevřené kartě
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: volá serverový zápis a obnoví zobrazení.
@@ -2381,11 +2581,14 @@
     if (oState.settingsTab === 'admin') return saveAdmin();
     return saveSettings();
   }
-  /** Uloží osobní polohu, uložená místa a předvolby widgetu
+
+  //** -------------------------------------------------------------------
+  /** Uloží osobní polohu, uložená místa a předvolby widgetu i mapy
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: čte formulář, zapisuje uživatelské volby a znovu načte předpověď.
    */
   async function saveSettings() {
+    const bDigitalZoom = fnElement('wp-digital-zoom').checked;
     const sMode = document.querySelector('input[name="location-mode"]:checked')?.value || 'admin';
     const oLocation = oState.selectedManual || {};
     const oBody = {
@@ -2403,6 +2606,7 @@
         method: 'PUT',
         body: JSON.stringify(oBody)
       });
+      if (bDigitalZoom !== oState.digitalZoom) await saveDigitalZoom(bDigitalZoom);
       oState.settings = await fnWeatherApi('/api/settings');
       syncLayerWindows(activeMapKind());
       await refreshCoreMapProviderState();
@@ -2414,6 +2618,8 @@
       showError(oError);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví aktivní místo k uložení pod zadaným názvem
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: zobrazí výzvu a změní pracovní seznam.
@@ -2432,6 +2638,8 @@
     oState.savedLocations = oState.savedLocations.slice(0, 20);
     renderSavedLocations();
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí seznam uložených míst a jejich akce
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a registruje ovladače míst.
@@ -2461,6 +2669,8 @@
       renderSavedLocations();
     }));
   }
+
+  //** -------------------------------------------------------------------
   /** Umístí plovoucí nabídku poloh k ovladači
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění CSS pozici nabídky.
@@ -2480,6 +2690,8 @@
     hPopover.style.left = nLeft + 'px';
     hPopover.style.top = nTop + 'px';
   }
+
+  //** -------------------------------------------------------------------
   /** Skryje plovoucí nabídku poloh
    * Vstupy: bRestore — příznak obnovy zaměření.
    * Výstup: void. Vedlejší účinky: mění viditelnost a případně zaměření.
@@ -2491,6 +2703,8 @@
     hPopover.setAttribute('aria-hidden', 'true');
     if (bRestore) fnElement('wp-mobile-menu')?.focus();
   }
+
+  //** -------------------------------------------------------------------
   /** Otevře nebo zavře nabídku výběru polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM a váže akce výběru.
@@ -2546,6 +2760,8 @@
       });
     }));
   }
+
+  //** -------------------------------------------------------------------
   /** Načte výchozí konfiguraci správce
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: volá API a mění dostupnost správcovské karty a obsah formuláře.
@@ -2572,6 +2788,8 @@
       if (fnElement('wp-open-admin-location')) fnElement('wp-open-admin-location').hidden = true;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí aktivní polohu v administraci
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -2586,6 +2804,8 @@
     }
     hElement.textContent = `${oLocation.name || fnWeatherTranslate('Current location')} · ${fnRound(oLocation.latitude, 5)}, ${fnRound(oLocation.longitude, 5)}`;
   }
+
+  //** -------------------------------------------------------------------
   /** Odešle zvolenou výchozí polohu
    * Vstupy: oPayload — objekt s názvem, souřadnicemi, zónou a podporovanými volbami.
    * Výstup: Promise<void>. Vedlejší účinky: zapisuje správní nastavení a obnovuje jeho kopii v paměti.
@@ -2599,6 +2819,8 @@
     await refreshCoreMapProviderState();
     fnElement('wp-admin-default-label').textContent = '(' + oState.settings.adminDefault.name + ')';
   }
+
+  //** -------------------------------------------------------------------
   /** Přečte a uloží správcovský formulář
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: zapisuje nastavení, případně předá klíč do Core a obnoví předpověď.
@@ -2626,6 +2848,8 @@
       alert(oError.message);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Použije aktivní místo jako výchozí pro aplikaci
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: zapisuje správní volbu a aktualizuje UI.
@@ -2656,6 +2880,8 @@
       alert(oEvent.message);
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí konkrétní místo v externí mapě
    * Vstupy: oLocation — místo se souřadnicemi.
    * Výstup: void. Vedlejší účinky: otevře kartu prohlížeče.
@@ -2667,6 +2893,8 @@
     if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return;
     window.open(`https://www.openstreetmap.org/?mlat=${encodeURIComponent(nLat)}&mlon=${encodeURIComponent(nLon)}#map=14/${encodeURIComponent(nLat)}/${encodeURIComponent(nLon)}`, '_blank', 'noopener,noreferrer');
   }
+
+  //** -------------------------------------------------------------------
   /** Otevře mapu poskytovatele na požadované vrstvě
    * Vstupy: sProvider, sKind — identifikátor poskytovatele a vrstvy.
    * Výstup: void. Vedlejší účinky: může otevřít externí kartu.
@@ -2688,28 +2916,14 @@
     2000: 5,
     5000: 4
   };
-  const MAP_ZOOM_LIMITS = {
-    radar: {
-      min: 3,
-      max: 10
-    },
-    wind: {
-      min: 3,
-      max: 10
-    },
-    storms: {
-      min: 3,
-      max: 10
-    },
-    aladin: {
-      min: 3,
-      max: 10
-    }
-  };
+  const NATIVE_MAP_ZOOM = 19;
+  const DIGITAL_MAP_ZOOM = 22;
   const RADAR_NATIVE_ZOOM = {
     min: 1,
     max: 7
   };
+
+  //** -------------------------------------------------------------------
   /** Určí souřadnice aktivní polohy
    * Vstupy: žádné.
    * Výstup: objekt lat/lon s výchozími hodnotami. Vedlejší účinky: čte stav.
@@ -2722,6 +2936,8 @@
       lon: Number.isFinite(nLon) ? nLon : 15
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Přenastaví domovské místo u běžících mapových řadičů
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění stav Core.
@@ -2735,6 +2951,8 @@
     oState.coreWeatherLayersRegistered = false;
     oState.coreMapDrivers = {};
   }
+
+  //** -------------------------------------------------------------------
   /** Sestaví domovskou polohu a zoom pro Core
    * Vstupy: žádné.
    * Výstup: objekt polohy a měřítka nebo null. Vedlejší účinky: čte stav.
@@ -2747,6 +2965,8 @@
       zoom: Math.max(7, Number(getMapSpec(oState.activeMapLayer || 'radar')?.zoom) || 7)
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vrátí střed a zoom mapy na aktivní místo
    * Vstupy: sKind, bRender — identifikátor vrstvy a příznak překreslení.
    * Výstup: void. Vedlejší účinky: mění pohled a případně spustí vykreslení.
@@ -2764,17 +2984,19 @@
       emitWeatherMapDriver(sKind, 'moveend');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Omezí přiblížení na podporovaný rozsah
    * Vstupy: sKind, nZoom — identifikátor vrstvy a požadovaný zoom.
    * Výstup: platný číselný zoom. Vedlejší účinky: bez zápisu.
    */
   function clampMapZoom(sKind, nZoom) {
-    const oLimits = MAP_ZOOM_LIMITS[sKind] || {
-      min: 2,
-      max: 10
-    };
-    return Math.max(oLimits.min, Math.min(oLimits.max, Number.isFinite(Number(nZoom)) ? Number(nZoom) : 6));
+    const nLimit = oState.digitalZoom ? DIGITAL_MAP_ZOOM : NATIVE_MAP_ZOOM;
+    const nLevel = Number.isFinite(Number(nZoom)) ? Math.round(Number(nZoom)) : 6;
+    return Math.max(sKind === 'synoptic' ? 2 : 3, Math.min(nLimit, nLevel));
   }
+
+  //** -------------------------------------------------------------------
   /** Vrátí inicializovaný pohled pro danou vrstvu
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: objekt středu a zoomu. Vedlejší účinky: může inicializovat nebo omezit sdílený pohled.
@@ -2784,6 +3006,8 @@
     oState.mapViews.weather.zoom = clampMapZoom(sKind, oState.mapViews.weather.zoom);
     return oState.mapViews.weather;
   }
+
+  //** -------------------------------------------------------------------
   /** Nastaví dosah vrstvy v kilometrech
    * Vstupy: sKind, nRadius — vrstva a požadovaný dosah.
    * Výstup: void. Vedlejší účinky: mění ovládání a pohled, může obnovit mapová data.
@@ -2807,6 +3031,8 @@
       emitWeatherMapDriver(sKind, 'moveend');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Posune zoom o zadaný krok
    * Vstupy: sKind, nDelta, bNotify — vrstva, krok a příznak oznámení.
    * Výstup: void. Vedlejší účinky: mění pohled, kreslí mapu a může oznámit událost.
@@ -2820,6 +3046,8 @@
     renderMapKind(sKind, true);
     if (bNotify) emitWeatherMapDriver(sKind, 'zoomend');
   }
+
+  //** -------------------------------------------------------------------
   /** Přiblíží mapu kolem ukazatele
    * Vstupy: sKind, nDelta, nClientX, nClientY, bNotify, bFocusPointer — vrstva, krok, souřadnice ukazatele a příznaky oznámení a zaostření.
    * Výstup: void. Vedlejší účinky: mění pohled a kreslí mapu.
@@ -2852,6 +3080,8 @@
       emitWeatherMapDriver(sKind, 'moveend');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Převede souřadnice dlaždice na zeměpisnou polohu
    * Vstupy: nX, nY, nZoom — x, y a zoom.
    * Výstup: zeměpisná šířka a délka. Vedlejší účinky: bez zápisu.
@@ -2865,6 +3095,8 @@
       lon: (nLon + 540) % 360 - 180
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vypočte hranice viditelné části mapy
    * Vstupy: oView, hMap — pohled a prvek mapy.
    * Výstup: sever, jih, východ a západ. Vedlejší účinky: čte rozměry mapy.
@@ -2882,6 +3114,8 @@
       west: oNw.lon
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Předá událost ovladači sdílené mapy
    * Vstupy: sKind, oEvent — identifikátor vrstvy a název události.
    * Výstup: void. Vedlejší účinky: může vyvolat registrované posluchače.
@@ -2891,6 +3125,8 @@
     if (!oDriver) return;
     oDriver.emit(oEvent);
   }
+
+  //** -------------------------------------------------------------------
   /** Vytvoří adaptér mapy pro rozhraní Core
    * Vstupy: hMap — prvek mapy.
    * Výstup: objekt mapového ovladače. Vedlejší účinky: vytváří evidenci posluchačů.
@@ -2903,6 +3139,8 @@
       zoomend: new Set()
     };
     const oDriver = {
+
+      //** -------------------------------------------------------------------
       /** Vrátí střed sdílené mapy
        * Vstupy: žádné.
        * Výstup: souřadnice lat/lon. Vedlejší účinky: může inicializovat mapový pohled.
@@ -2914,6 +3152,8 @@
           lon: Number(oView.lon) || 0
         };
       },
+
+      //** -------------------------------------------------------------------
       /** Vrátí platný zoom sdílené mapy
        * Vstupy: žádné.
        * Výstup: číslo zoomu. Vedlejší účinky: může upravit počáteční pohled.
@@ -2921,6 +3161,8 @@
       getZoom() {
         return Number(getMapSpec(activeMapKind() || sKind).zoom) || 6;
       },
+
+      //** -------------------------------------------------------------------
       /** Vrátí viditelnou zeměpisnou oblast
        * Vstupy: žádné.
        * Výstup: čtyři zeměpisné meze. Vedlejší účinky: čte rozměry a pohled mapy.
@@ -2928,6 +3170,8 @@
       getBounds() {
         return weatherMapBounds(getMapSpec(activeMapKind() || sKind), hMap);
       },
+
+      //** -------------------------------------------------------------------
       /** Nastaví střed a zoom ovladače Core
        * Vstupy: oCenter, nZoom — nový střed a zoom.
        * Výstup: void. Vedlejší účinky: mění mapový stav, plánuje vykreslení a hlásí změnu.
@@ -2943,6 +3187,8 @@
         scheduleMapRender(true);
         oDriver.emit('moveend');
       },
+
+      //** -------------------------------------------------------------------
       /** Přiblíží sdílenou mapu o krok
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: mění zoom a vysílá události.
@@ -2952,6 +3198,8 @@
         changeMapZoom(activeMapKind() || sKind, 1, false);
         oDriver.emit('zoomend');
       },
+
+      //** -------------------------------------------------------------------
       /** Oddálí sdílenou mapu o krok
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: mění zoom a vysílá události.
@@ -2961,6 +3209,8 @@
         changeMapZoom(activeMapKind() || sKind, -1, false);
         oDriver.emit('zoomend');
       },
+
+      //** -------------------------------------------------------------------
       /** Vyžádá překreslení po změně velikosti mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: naplánuje vykreslení.
@@ -2968,6 +3218,8 @@
       invalidateSize() {
         scheduleMapRender(true);
       },
+
+      //** -------------------------------------------------------------------
       /** Předá natáčení mapy rozvržení
        * Vstupy: nDegrees — úhel ve stupních.
        * Výstup: void. Vedlejší účinky: mění stav a CSS proměnnou.
@@ -2976,6 +3228,8 @@
         oState.coreMapRotations.weather = Number(nDegrees) || 0;
         hMap?.style?.setProperty('--wp-map-rotation', String(oState.coreMapRotations.weather));
       },
+
+      //** -------------------------------------------------------------------
       /** Připojí posluchač vybrané mapové události
        * Vstupy: oEvent, fnListener — typ události a posluchač.
        * Výstup: void. Vedlejší účinky: mění registr posluchačů.
@@ -2983,6 +3237,8 @@
       on(oEvent, fnListener) {
         oListeners[oEvent]?.add(fnListener);
       },
+
+      //** -------------------------------------------------------------------
       /** Odpojí posluchač mapové události
        * Vstupy: oEvent, fnListener — typ události a posluchač.
        * Výstup: void. Vedlejší účinky: mění registr posluchačů.
@@ -2990,6 +3246,8 @@
       off(oEvent, fnListener) {
         oListeners[oEvent]?.delete(fnListener);
       },
+
+      //** -------------------------------------------------------------------
       /** Upozorní posluchače mapové události
        * Vstupy: oEvent — typ události.
        * Výstup: void. Vedlejší účinky: volá registrované funkce.
@@ -3001,6 +3259,8 @@
           console.warn('[Weather] Core map driver listener failed:', oEvent2);
         }
       },
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3011,6 +3271,8 @@
     };
     return oDriver;
   }
+
+  //** -------------------------------------------------------------------
   /** Nabídne meteorologické vrstvy mapovému řadiči Core
    * Vstupy: oController — řadič mapy.
    * Výstup: void. Vedlejší účinky: registruje vrstvy v Core.
@@ -3019,11 +3281,15 @@
     if (!oController || oState.coreWeatherLayersRegistered) return;
     const aLayers = [{
       id: 'hc_weather:radar',
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o připojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       attach() {},
+
+      //** -------------------------------------------------------------------
       /** Zareaguje na aktualizaci vrstvy z Core
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může naplánovat kreslení aktivní vrstvy.
@@ -3033,11 +3299,15 @@
           scheduleMapRender();
         }
       },
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o odpojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       detach() {},
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3045,11 +3315,15 @@
       destroy() {}
     }, {
       id: 'hc_weather:wind',
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o připojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       attach() {},
+
+      //** -------------------------------------------------------------------
       /** Zareaguje na aktualizaci vrstvy z Core
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může naplánovat kreslení aktivní vrstvy.
@@ -3057,11 +3331,15 @@
       update() {
         if (layerIsVisible('wind')) scheduleMapRender();
       },
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o odpojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       detach() {},
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3071,11 +3349,15 @@
       }
     }, {
       id: 'hc_weather:storms',
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o připojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       attach() {},
+
+      //** -------------------------------------------------------------------
       /** Zareaguje na aktualizaci vrstvy z Core
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může naplánovat kreslení aktivní vrstvy.
@@ -3083,11 +3365,15 @@
       update() {
         if (layerIsVisible('storms')) scheduleMapRender();
       },
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o odpojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       detach() {},
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3097,11 +3383,15 @@
       }
     }, {
       id: 'hc_weather:aladin',
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o připojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       attach() {},
+
+      //** -------------------------------------------------------------------
       /** Zareaguje na aktualizaci vrstvy z Core
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může naplánovat kreslení aktivní vrstvy.
@@ -3109,11 +3399,15 @@
       update() {
         if (layerIsVisible('aladin')) scheduleMapRender();
       },
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o odpojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       detach() {},
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3123,11 +3417,15 @@
       }
     }, {
       id: 'hc_weather:synoptic',
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o připojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       attach() {},
+
+      //** -------------------------------------------------------------------
       /** Zareaguje na aktualizaci vrstvy z Core
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může naplánovat kreslení aktivní vrstvy.
@@ -3135,11 +3433,15 @@
       update() {
         if (layerIsVisible('synoptic')) scheduleMapRender();
       },
+
+      //** -------------------------------------------------------------------
       /** Přijme oznámení o odpojení vrstvy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: bez zápisu.
        */
       detach() {},
+
+      //** -------------------------------------------------------------------
       /** Uvolní prostředky této části mapy
        * Vstupy: žádné.
        * Výstup: void. Vedlejší účinky: může zrušit registrované posluchače nebo animaci dané vrstvy.
@@ -3157,6 +3459,8 @@
     });
     oState.coreWeatherLayersRegistered = true;
   }
+
+  //** -------------------------------------------------------------------
   /** Synchronizuje ovladač sledování polohy se stavem Core
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění text, třídy a dostupnost UI.
@@ -3179,6 +3483,8 @@
       hButton.title = fnWeatherTranslate('Follow my location');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere poslední aktuální nebo nastavenou polohu
    * Vstupy: žádné.
    * Výstup: souřadnice s označením zdroje nebo null. Vedlejší účinky: čte stav aplikace.
@@ -3197,6 +3503,8 @@
     };
     return null;
   }
+
+  //** -------------------------------------------------------------------
   /** Překreslí značku aktuální polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění umístění značky v mapě.
@@ -3208,6 +3516,8 @@
       hMarker = mapMarkerElement(sLayer);
     if (hMap && hMarker) positionUserMarker(hMap, hMarker, getMapSpec(sLayer));
   }
+
+  //** -------------------------------------------------------------------
   /** Přeloží a zobrazí chybu sledování
    * Vstupy: oError — objekt chyby.
    * Výstup: void. Vedlejší účinky: ukládá důvod a aktualizuje ovládání mapy.
@@ -3222,6 +3532,8 @@
     const sText = fnWeatherTranslate('Location tracking failed') + ': ' + sMessage;
     if (oCoreApi?.notifications?.error) oCoreApi.notifications.error(sText);else console.warn('[Weather]', sText);
   }
+
+  //** -------------------------------------------------------------------
   /** Ukončí sledování a uvolní prostředky Core
    * Vstupy: bKeepError — příznak ponechání poslední chyby.
    * Výstup: void. Vedlejší účinky: zastavuje geolokaci, ruší požadavek a mění UI.
@@ -3248,6 +3560,8 @@
     oState.locationTrackingError = bKeepError ? oPreviousError : null;
     updateLocationFollowUi();
   }
+
+  //** -------------------------------------------------------------------
   /** Spustí aktualizace polohy přes Core
    * Vstupy: bRecenter — příznak prvního vycentrování.
    * Výstup: void. Vedlejší účinky: spouští geolokaci a aktualizuje mapu a stav.
@@ -3327,6 +3641,8 @@
       return null;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Oznámí ruční přesunutí pohledu na mapě
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: void. Vedlejší účinky: mění režim sledování v Core.
@@ -3340,6 +3656,8 @@
     }
     updateLocationFollowUi();
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví společnou mapu a její ovladače
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: řadič mapy nebo null. Vedlejší účinky: připojí Core k DOM a registruje vrstvy.
@@ -3401,6 +3719,8 @@
       oState.coreMapMounting = false;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví sdílený řadič mapy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: registruje aktivní mapu.
@@ -3412,6 +3732,8 @@
   // Driver callbacks must never mount Core: mount itself calls driver.setView().
   // One queued paint coalesces setView, resize and Core layer updates.
   let bMapResetPending = false;
+
+  //** -------------------------------------------------------------------
   /** Sloučí požadavky na vykreslení mapy
    * Vstupy: bReset — příznak obnovy vrstev.
    * Výstup: void. Vedlejší účinky: plánuje animační snímek.
@@ -3432,6 +3754,8 @@
       if (sKind) renderMapKind(sKind, bReset2);
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí mapový podklad a zapnuté vrstvy
    * Vstupy: sKind, bReset — určující vrstva a příznak obnovy.
    * Výstup: void. Vedlejší účinky: mění DOM a kreslí plátna, případně plánuje načtení dat.
@@ -3453,6 +3777,8 @@
     scheduleMapFields();
     if (layerIsVisible('aladin') && !aladinCachedField()) scheduleAladinFieldLoad();
   }
+
+  //** -------------------------------------------------------------------
   /** Naplánuje načtení chybějících polí větru a bouřek.
    * Vstupy: žádné. Výstup: void. Vedlejší účinky: nastaví časovač s ohledem na čekání poskytovatele.
    */
@@ -3469,6 +3795,8 @@
       }, Math.min(2147483647, Math.max(400, nForecastUnavailableUntil - Date.now())));
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Nastaví styl podkladových dlaždic
    * Vstupy: hBase, sKind — prvek podkladu a vrstva.
    * Výstup: void. Vedlejší účinky: mění CSS třídy.
@@ -3480,6 +3808,8 @@
     if (sMapStyle === 'osm-light') hBase.classList.add('wp-map-light');
     if (sMapStyle === 'osm-dark') hBase.classList.add('wp-map-dark');
   }
+
+  //** -------------------------------------------------------------------
   /** Promítne zeměpisný bod do pixelů mapy
    * Vstupy: nLat, nLon, oView, nWidth, nHeight — šířka, délka, pohled a velikost plochy.
    * Výstup: pixelové x/y. Vedlejší účinky: bez zápisu.
@@ -3494,6 +3824,8 @@
       y: nHeight / 2 + (oPointTile.y - oCenterTile.y) * 256
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vyplní šablonu dlaždic konkrétními souřadnicemi
    * Vstupy: sTemplate, nZoom, nX, nY — šablona URL, zoom, x a y.
    * Výstup: URL dlaždice. Vedlejší účinky: bez zápisu.
@@ -3501,6 +3833,8 @@
   function fillTileTemplate(sTemplate, nZoom, nX, nY) {
     return String(sTemplate).replace('{z}', encodeURIComponent(String(nZoom))).replace('{x}', encodeURIComponent(String(nX))).replace('{y}', encodeURIComponent(String(nY)));
   }
+
+  //** -------------------------------------------------------------------
   /** Ověří dostupnost mapové sady v Core
    * Vstupy: sProvider, sMapset — identifikátor poskytovatele a mapové sady.
    * Výstup: boolean. Vedlejší účinky: čte konfiguraci poskytovatelů.
@@ -3511,6 +3845,8 @@
     const aMapsets = Array.isArray(oMapy?.mapsets) ? oMapy.mapsets : [];
     return !!(oMapy?.enabled && oMapy?.configured && (!aMapsets.length || aMapsets.includes(sMapset)));
   }
+
+  //** -------------------------------------------------------------------
   /** Získá šablonu adresy dlaždic veřejným API Core
    * Vstupy: sProvider, sMapset — identifikátor poskytovatele a mapové sady.
    * Výstup: šablona nebo prázdný výsledek. Vedlejší účinky: čte Core.
@@ -3524,6 +3860,8 @@
     if (!sTemplate) throw new Error('Core tileTemplate returned an empty URL template.');
     return String(sTemplate);
   }
+
+  //** -------------------------------------------------------------------
   /** Získá nebo vytvoří obsluhu dlaždic Core
    * Vstupy: žádné.
    * Výstup: objekt stahovače nebo null. Vedlejší účinky: inicializuje stav obsluhy.
@@ -3538,6 +3876,8 @@
   }
   // Each visible tile owns its request. Moving the viewport preserves overlapping tiles.
   const oBaseTiles = new Map();
+
+  //** -------------------------------------------------------------------
   /** Odebere dlaždici a uvolní její objektovou URL
    * Vstupy: sKey, oTile — klíč a záznam dlaždice.
    * Výstup: void. Vedlejší účinky: mění cache a DOM.
@@ -3548,6 +3888,8 @@
     oTile.img.remove();
     oBaseTiles.delete(sKey);
   }
+
+  //** -------------------------------------------------------------------
   /** Zruší čekající požadavky dlaždic podkladu
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší síťové požadavky a evidenci.
@@ -3555,18 +3897,15 @@
   function clearBaseTileRequests() {
     for (const [sKey, oTile] of oBaseTiles) releaseBaseTile(sKey, oTile);
   }
+
+  //** -------------------------------------------------------------------
   /** Sestaví URL podkladové dlaždice
-   * Vstupy: sKind, nZoom, nX, nY — vrstva a indexy zoom/x/y.
+   * Vstupy: sStyle, nZoom, nX, nY — podklad a indexy zoom/x/y.
    * Výstup: URL nebo prázdný výsledek. Vedlejší účinky: čte Core a nastavení.
    */
-  function tileUrl(sKind, nZoom, nX, nY) {
-    const sStyle = oState.mapStyles[sharedMapKey(sKind)] || oState.mapStyles[sKind] || 'osm';
-    let sProvider = 'osm',
-      sMapset = 'basic';
-    if (sStyle.startsWith('mapy-')) {
-      sProvider = 'mapy';
-      sMapset = sStyle.slice(5) || 'basic';
-    }
+  function tileUrl(sStyle, nZoom, nX, nY) {
+    const sProvider = sStyle.startsWith('mapy-') ? 'mapy' : 'osm';
+    const sMapset = sProvider === 'mapy' ? sStyle.slice(5) : 'basic';
     try {
       if (!isCoreMapProviderUsable(sProvider, sMapset)) throw new Error('Map provider is disabled or not configured in Shared App Core.');
       const sTemplate = coreTileTemplate(sProvider, sMapset);
@@ -3579,6 +3918,8 @@
       return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví a doplní dlaždice do zobrazené oblasti
    * Vstupy: hMap, hBase, oView, sKind — mapa, podklad, pohled a vrstva.
    * Výstup: void. Vedlejší účinky: řídí síťovou frontu, evidenci dlaždic a DOM.
@@ -3586,42 +3927,48 @@
   function renderOsmBase(hMap, hBase, oView, sKind) {
     if (!hMap || !hBase || !hMap.clientWidth || !hMap.clientHeight) return;
     applyMapStyle(hBase, sKind);
-    const nZoom = oView.zoom,
-      oCenterTile = tileXY(oView.lat, oView.lon, nZoom),
-      nWidth = hMap.clientWidth,
-      nHeight = hMap.clientHeight,
-      nTileCount = 2 ** nZoom;
-    const oWanted = new Set(),
-      aPending = [];
-    // Request only the viewport; no multi-screen prefetch margin.
-    for (let nY = Math.floor(oCenterTile.y - nHeight / 512); nY <= Math.floor(oCenterTile.y + nHeight / 512); nY++) {
-      if (nY < 0 || nY >= nTileCount) continue;
-      for (let nRawX = Math.floor(oCenterTile.x - nWidth / 512); nRawX <= Math.floor(oCenterTile.x + nWidth / 512); nRawX++) {
-        const nX = (nRawX % nTileCount + nTileCount) % nTileCount,
-          sUrl = tileUrl(sKind, nZoom, nX, nY);
-        const sKey = sUrl + ':' + nRawX;
-        oWanted.add(sKey);
-        let oTile = oBaseTiles.get(sKey);
-        if (!oTile) {
-          const hImg = document.createElement('img');
-          hImg.alt = '';
-          hImg.draggable = false;
-          hImg.dataset.coreTileUrl = sUrl;
-          oTile = {
-            img: hImg,
-            abort: new AbortController(),
-            blobUrl: null
-          };
-          oBaseTiles.set(sKey, oTile);
-          hBase.appendChild(hImg);
-          aPending.push({
-            tile: oTile,
-            sUrl,
-            distance: (nRawX - oCenterTile.x) ** 2 + (nY - oCenterTile.y) ** 2
-          });
+    const nZoom = Math.min(oView.zoom, NATIVE_MAP_ZOOM);
+    const nFactor = 2 ** (oView.zoom - nZoom);
+    const nSize = 256 * nFactor;
+    const hZoom = fnElement('wp-map-zoom-value');
+    if (hZoom) hZoom.textContent = nFactor > 1 ? 'Z' + oView.zoom + ' · ' + nFactor + '×' : 'Z' + nZoom;
+    const oCenter = tileXY(oView.lat, oView.lon, nZoom);
+    const nWidth = hMap.clientWidth;
+    const nHeight = hMap.clientHeight;
+    const nCount = 2 ** nZoom;
+    const nLeft = oCenter.x - nWidth / (2 * nSize);
+    const nTop = oCenter.y - nHeight / (2 * nSize);
+    const nEndX = Math.ceil(oCenter.x + nWidth / (2 * nSize));
+    const nEndY = Math.min(nCount, Math.ceil(oCenter.y + nHeight / (2 * nSize)));
+    const oWanted = new Set();
+    const aPending = [];
+    for (const sStyle of backgroundSources(oState.mapStyles.weather)) {
+      for (let nY = Math.max(0, Math.floor(nTop)); nY < nEndY; nY++) {
+        for (let nRawX = Math.floor(nLeft); nRawX < nEndX; nRawX++) {
+          const nX = (nRawX % nCount + nCount) % nCount;
+          const sUrl = tileUrl(sStyle, nZoom, nX, nY);
+          const sKey = sUrl + ':' + nRawX;
+          oWanted.add(sKey);
+          let oTile = oBaseTiles.get(sKey);
+          if (!oTile) {
+            const hImg = document.createElement('img');
+            hImg.alt = '';
+            hImg.draggable = false;
+            hImg.dataset.coreTileUrl = sUrl;
+            hImg.style.zIndex = sStyle === 'mapy-names-overlay' ? '1' : '0';
+            oTile = { img: hImg, abort: new AbortController(), blobUrl: null };
+            oBaseTiles.set(sKey, oTile);
+            hBase.appendChild(hImg);
+            aPending.push({
+              tile: oTile, sUrl,
+              distance: (nRawX + .5 - oCenter.x) ** 2 + (nY + .5 - oCenter.y) ** 2
+            });
+          }
+          const oStyle = oTile.img.style;
+          oStyle.left = Math.round((nRawX - nLeft) * nSize) + 'px';
+          oStyle.top = Math.round((nY - nTop) * nSize) + 'px';
+          oStyle.width = oStyle.height = nSize + 'px';
         }
-        oTile.img.style.left = nWidth / 2 + (nRawX - oCenterTile.x) * 256 + 'px';
-        oTile.img.style.top = nHeight / 2 + (nY - oCenterTile.y) * 256 + 'px';
       }
     }
     for (const [sKey, oTile] of oBaseTiles) if (!oWanted.has(sKey)) releaseBaseTile(sKey, oTile);
@@ -3661,6 +4008,8 @@
     renderMapAttribution(sKind, hMap);
     renderMapPick(sKind, hMap, oView);
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí zdroje mapy a překryvů
    * Vstupy: hMap — prvek mapy.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -3678,6 +4027,8 @@
     if (layerIsVisible('aladin')) hElement.innerHTML += ' · <a href="https://www.chmi.cz/predpoved-pocasi/aladin/srazky" target="_blank" rel="noopener noreferrer">ČHMÚ ALADIN</a>';
     if (['wind', 'storms', 'aladin', 'synoptic'].some(layerIsVisible)) hElement.innerHTML += ' · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>';
   }
+
+  //** -------------------------------------------------------------------
   /** Umístí nebo skryje značku polohy
    * Vstupy: hMap, hMarker, oView — mapa, značka a pohled.
    * Výstup: void. Vedlejší účinky: mění umístění, viditelnost a popis značky.
@@ -3696,27 +4047,61 @@
     hMarker.classList.toggle('wp-location-marker-live', oPoint.live);
     hMarker.title = oPoint.live ? fnWeatherTranslate('Current device location') : fnWeatherTranslate('Selected location');
   }
-  /** Zpřístupní podporované mapové styly
-   * Vstupy: žádné.
-   * Výstup: void. Vedlejší účinky: mění rozevírací nabídky a může přepnout podklad.
-   */
-  function refreshMapProviderOptions() {
-    const bMapyEnabled = coreMapProviderConfigured();
-    document.querySelectorAll('[data-map-style]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hSelect (prvek DOM). Výstup: void. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hSelect => {
-      const sCurrent = oState.mapStyles[hSelect.dataset.mapStyle] || 'osm';
-      hSelect.querySelectorAll('option[data-requires-mapy]').forEach(/** Zpracuje právě procházenou položku. Vstupy: hOption (prvek DOM). Výstup: výsledek uvedeného výrazu. Vedlejší účinky: může změnit stav, DOM nebo evidenci nadřazené operace. */hOption => hOption.disabled = !bMapyEnabled);
-      if (!bMapyEnabled && sCurrent.startsWith('mapy-')) {
-        oState.mapStyles[hSelect.dataset.mapStyle] = 'osm';
-        if (hSelect.dataset.mapStyle === 'weather') {
-          oState.mapStyles.radar = 'osm';
-          oState.mapStyles.wind = 'osm';
-          oState.mapStyles.storms = 'osm';
-          oState.mapStyles.aladin = 'osm';
-        }
-        hSelect.value = 'osm';
-      } else hSelect.value = sCurrent;
-    });
+
+  //** -------------------------------------------------------------------
+  /** Pro sStyle vrátí podklad a případné průhledné popisky. Stav nemění. */
+  function backgroundSources(sStyle) {
+    return sStyle === 'mapy-aerial-labels' ? ['mapy-aerial', 'mapy-names-overlay'] : [sStyle];
   }
+
+  //** -------------------------------------------------------------------
+  /** Bez vstupů a návratové hodnoty sjednotí oba výběry podle dostupných sad v Core. */
+  function refreshMapProviderOptions() {
+    const hHint = fnElement('wp-provider-hint');
+    if (hHint) hHint.hidden = coreMapProviderConfigured() || !oState.settings?.coreMapyEnabled;
+    if (oState.mapStyles.weather === 'mapy-names-overlay') oState.mapStyles.weather = 'mapy-aerial-labels';
+    for (const hSelect of document.querySelectorAll('[data-map-style]')) {
+      for (const hOption of hSelect.querySelectorAll('option[data-requires-mapy]')) {
+        hOption.disabled = backgroundSources(hOption.value).some(
+          /** Pro sSource vrátí nedostupnost mapové sady bez změny stavu. */
+          sSource => !isCoreMapProviderUsable('mapy', sSource.slice(5))
+        );
+        if (hOption.disabled && hOption.value === oState.mapStyles.weather) oState.mapStyles.weather = 'osm';
+      }
+      hSelect.value = oState.mapStyles.weather;
+    }
+  }
+
+  //** -------------------------------------------------------------------
+  /** Vstup: oEvent z výběru podkladu. Výstup: void. Uloží volbu a překreslí pouze podklad. */
+  function changeWeatherBackground(oEvent) {
+    oState.mapStyles.weather = oEvent.currentTarget.value;
+    refreshMapProviderOptions();
+    saveWorkspacePreference('style', oState.mapStyles.weather);
+    if (oState.activeTab !== 'map') return;
+    const sKind = activeMapKind() || 'radar';
+    renderOsmBase(mapElement(sKind), mapBaseElement(sKind), getMapSpec(sKind), sKind);
+  }
+
+  //** -------------------------------------------------------------------
+  /** Uloží volbu digitálního přiblížení pod původním klíčem účtu.
+   * Vstup: bEnabled — povolení úrovní 20 až 22. Výstup: Promise<void>.
+   * Vedlejší účinky: po potvrzení serveru upraví limit a případně uloží pohled na úrovni 19.
+   */
+  async function saveDigitalZoom(bEnabled) {
+    await fnWeatherApi('/api/workspace-preference', {
+      method: 'PUT',
+      body: JSON.stringify({ setting: 'digitalZoom', value: bEnabled })
+    });
+    oState.digitalZoom = bEnabled;
+    if (!oState.digitalZoom && oState.mapViews.weather?.zoom > NATIVE_MAP_ZOOM) {
+      getMapSpec(activeMapKind() || 'radar');
+      if (oState.activeTab === 'map') renderActiveWeatherLayer(true);
+      saveWorkspaceViewport();
+    }
+  }
+
+  //** -------------------------------------------------------------------
   /** Převede kliknutí na zeměpisný bod a vybere ho
    * Vstupy: sKind, hMap, nClientX, nClientY — vrstva, mapa a souřadnice ukazatele.
    * Výstup: void. Vedlejší účinky: mění stav výběru a překreslí mapu.
@@ -3742,6 +4127,8 @@
     const hPoint = fnElement('wp-map-point-window');
     if (hPoint) revealMapDetail(hPoint);
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví značku a kartu vybraného bodu
    * Vstupy: hMap — prvek mapy.
    * Výstup: objekt značky a karty. Vedlejší účinky: podle potřeby vytváří DOM a posluchače.
@@ -3772,6 +4159,8 @@
     }
     return { marker: hMarker, card: hCard, body: hCard.querySelector('.wp-map-window-body') };
   }
+
+  //** -------------------------------------------------------------------
   /** Sestaví malý přehled počasí na vybraném bodě
    * Vstupy: oForecast — objekt předpovědi.
    * Výstup: HTML počasí. Vedlejší účinky: bez zápisu.
@@ -3780,6 +4169,8 @@
     const oCurrent = oForecast?.current || {};
     return `<span>🌡️ <strong>${fnRound(oCurrent.temperature_2m)}°C</strong></span><span>💧 ${fnRound(oCurrent.relative_humidity_2m)} %</span><span>💨 ${fnRound(oCurrent.wind_speed_10m)} km/h ${fnWindDir(oCurrent.wind_direction_10m)}</span><span>🌧️ ${fnRound(oCurrent.precipitation, 1)} mm</span>`;
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí stav vybraného bodu a jeho akce
    * Vstupy: sKind, hMap, oView — vrstva, prvek mapy a pohled.
    * Výstup: void. Vedlejší účinky: mění kartu, značku a jejich posluchače.
@@ -3823,6 +4214,8 @@
       loadPickedWeather(sKind);
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Doplní počasí a název vybraného bodu
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: Promise<void>. Vedlejší účinky: volá předpověď a reverzní geokódování, mění kartu a uložený bod.
@@ -3849,6 +4242,8 @@
       if (!oState.pickedMapPoint?.loading) hCard?.removeAttribute('aria-busy');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Nastaví popisek a stav ovladače animace
    * Vstupy: sId, bPlaying — ID tlačítka a stav animace.
    * Výstup: void. Vedlejší účinky: mění DOM a ARIA.
@@ -3863,6 +4258,8 @@
     hButton.title = sBaseTitle;
     hButton.setAttribute('aria-label', sBaseTitle);
   }
+
+  //** -------------------------------------------------------------------
   /** Spočítá hodinové kroky pole
    * Vstupy: oField — modelové pole.
    * Výstup: počet kroků. Vedlejší účinky: bez zápisu.
@@ -3870,6 +4267,8 @@
   function fieldLength(oField) {
     return Array.isArray(oField?.times) ? oField.times.length : 0;
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere následující index cyklu
    * Vstupy: nCurrent, nTotal — aktuální index a počet kroků.
    * Výstup: číselný index. Vedlejší účinky: bez zápisu.
@@ -3877,6 +4276,8 @@
   function safeNextIndex(nCurrent, nTotal) {
     return nTotal > 0 ? (Number(nCurrent) + 1) % nTotal : 0;
   }
+
+  //** -------------------------------------------------------------------
   /** Načte nebo obnoví seznam radarových snímků
    * Vstupy: bForce — příznak vynucení obnovy.
    * Výstup: Promise<void>. Vedlejší účinky: volá API, mění radarová data a časovou osu.
@@ -3933,6 +4334,8 @@
     });
     return oState.radarRequest;
   }
+
+  //** -------------------------------------------------------------------
   /** Převede zeměpisný bod do souřadnic dlaždic projekce Web Mercator
    * Vstupy: nLat, nLon, nZoom — šířka, délka a zoom.
    * Výstup: souřadnice x/y. Vedlejší účinky: bez zápisu.
@@ -3948,6 +4351,8 @@
       y: nY
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí podklad radaru a jeho značku polohy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění zobrazení mapy.
@@ -3960,6 +4365,8 @@
     renderOsmBase(hMap, oBase, oView, 'radar');
     positionUserMarker(hMap, mapMarkerElement('radar'), oView);
   }
+
+  //** -------------------------------------------------------------------
   /** Přeruší načítání radarových dlaždic po omezení poskytovatelem
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: odloží nové požadavky a nastaví časovač obnovy.
@@ -3987,6 +4394,8 @@
       if (layerIsVisible('radar')) void ensureRadar(true);
     }, 60000);
   }
+
+  //** -------------------------------------------------------------------
   /** Spustí následující úlohy radarových dlaždic do limitu
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: obsluhuje frontu, síťová načtení a obrázky.
@@ -3999,6 +4408,8 @@
       if (!hImage.isConnected || hImage.dataset.tileKey !== oJob.key) continue;
       oState.radarTileActive++;
       let bFinished = false;
+
+      //** -------------------------------------------------------------------
       /** Ukončí jednorázové sledování polohy.
        * Vstupy: bFailed, bCanceled — —.
        * Výstup: void. Vedlejší účinky: uvolní sledování nebo označí nutnost ho uvolnit po jeho založení.
@@ -4049,6 +4460,8 @@
       hImage.src = oJob.url;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Zruší a odstraní dlaždici radaru
    * Vstupy: hImage — prvek obrázku.
    * Výstup: void. Vedlejší účinky: ruší načítání a mění DOM.
@@ -4060,6 +4473,8 @@
     hImage.removeAttribute('src');
     hImage.remove();
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí požadovaný radarový snímek
    * Vstupy: nIndex — index snímku.
    * Výstup: void. Vedlejší účinky: mění časovou osu, popisky a sadu dlaždic.
@@ -4114,8 +4529,10 @@
         }
         hImg.style.left = nWidth / 2 + (nRawX - oCenterTile.x) * nTileSize + 'px';
         hImg.style.top = nHeight / 2 + (nY - oCenterTile.y) * nTileSize + 'px';
-        hImg.style.width = nTileSize + 'px';
-        hImg.style.height = nTileSize + 'px';
+        // Radar má vlastní mřížku. Zachováme malý obrázek i při velkém zvětšení.
+        hImg.style.width = hImg.style.height = '256px';
+        hImg.style.transformOrigin = '0 0';
+        hImg.style.transform = 'scale(' + nScale + ')';
       }
     }
     for (const [sKey, hImg] of oExisting) if (!oWanted.has(sKey)) discardRadarTile(hImg);
@@ -4128,6 +4545,8 @@
     fnElement('wp-radar-slider').value = nIndex;
     positionUserMarker(hMap, mapMarkerElement('radar'), oView);
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere snímky radarové animace
    * Vstupy: nTotal — počet snímků.
    * Výstup: pole indexů. Vedlejší účinky: bez zápisu.
@@ -4138,6 +4557,8 @@
     for (let nIndex = 0; nIndex < nCount; nIndex++) aIndices.push(Math.round(nIndex * (nTotal - 1) / (nCount - 1)));
     return aIndices;
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne přehrávání radaru
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění časovač, tlačítko a může načíst radar.
@@ -4175,6 +4596,8 @@
       showRadarFrame(nNext);
     }, 2500);
   }
+
+  //** -------------------------------------------------------------------
   /** Zastaví radarovou animaci
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovač a aktualizuje tlačítko.
@@ -4186,6 +4609,8 @@
     }
     setPlaybackButton('wp-radar-play', false);
   }
+
+  //** -------------------------------------------------------------------
   /** Interpretuje modelový čas s podporou UTC
    * Vstupy: sText — text data a času.
    * Výstup: objekt Date. Vedlejší účinky: bez zápisu.
@@ -4194,6 +4619,8 @@
     if (!sText) return new Date();
     return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(sText) ? sText : sText + 'Z');
   }
+
+  //** -------------------------------------------------------------------
   /** Odvodí výřez modelového pole z viditelné mapy
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: střed, poloměr a klíč cache. Vedlejší účinky: čte pohled a rozměry.
@@ -4214,6 +4641,8 @@
       key: `${nRadius}:${nLat}:${nLon}`
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere čerstvé pole pro aktuální výřez, případně jemnější pole, které ho celé pokrývá.
    * Vstupy: sKind — vrstva. Výstup: modelové pole nebo null.
    * Vedlejší účinky: čte paměť vrstvy, čas a rozměry mapy.
@@ -4250,6 +4679,8 @@
     }
     return oBest?.field ?? null;
   }
+
+  //** -------------------------------------------------------------------
   /** Načte vzorky větru a bouřkového potenciálu
    * Vstupy: sKind — identifikátor vrstvy.
    * Výstup: Promise s polem vzorků. Vedlejší účinky: volá API, omezuje a mění cache.
@@ -4290,6 +4721,8 @@
     }
     return oState.mapDataRequests[sKey];
   }
+
+  //** -------------------------------------------------------------------
   /** Najde první krok nejméně tak nový jako aktuální čas
    * Vstupy: oField — modelové pole s časy.
    * Výstup: index hodiny. Vedlejší účinky: čte aktuální čas.
@@ -4299,6 +4732,8 @@
     let nIndex = aTimes.findIndex(/** Rozpozná požadovaný index. Vstupy: sTime (řetězec). Výstup: boolean. Vedlejší účinky: bez zápisu. */sTime => parseMapTime(sTime).getTime() >= Date.now());
     return nIndex < 0 ? 0 : Math.min(nIndex, aTimes.length - 1);
   }
+
+  //** -------------------------------------------------------------------
   /** Najde číselnou hodnotu veličiny v bodě a čase
    * Vstupy: oPoint, sKey, nIndex — vzorek, klíč veličiny a index hodiny.
    * Výstup: číslo nebo null. Vedlejší účinky: bez zápisu.
@@ -4309,6 +4744,8 @@
     const nValue = Number(aValues[nIndex]);
     return Number.isFinite(nValue) ? nValue : null;
   }
+
+  //** -------------------------------------------------------------------
   /** Čte veličinu s výchozí nulou
    * Vstupy: oPoint, sKey, nIndex — vzorek, klíč veličiny a index hodiny.
    * Výstup: číslo. Vedlejší účinky: bez zápisu.
@@ -4316,6 +4753,8 @@
   function fieldPointValue(oPoint, sKey, nIndex) {
     return fieldPointRaw(oPoint, sKey, nIndex) ?? 0;
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví časovou osu a pole větru
    * Vstupy: bReset — příznak obnovy indexu.
    * Výstup: Promise<void>. Vedlejší účinky: může volat API, kreslí mapu a mění ovládání.
@@ -4337,6 +4776,8 @@
       if (hStatus) hStatus.textContent = fnWeatherTranslate('Could not load wind:') + ' ' + oEvent.message;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví canvas pro rozměry a hustotu pixelů
    * Vstupy: hCanvas — prvek canvas.
    * Výstup: kontext a rozměry v CSS pixelech. Vedlejší účinky: nastaví rozměry a transformaci kontextu.
@@ -4384,6 +4825,8 @@
       color: '#ef5350'
     }
   };
+
+  //** -------------------------------------------------------------------
   /** Vybere výškovou hladinu vykreslení větru
    * Vstupy: sLevel — identifikátor hladiny.
    * Výstup: void. Vedlejší účinky: mění nastavení vrstvy, legendu a animaci.
@@ -4399,6 +4842,8 @@
     renderWindMap(true);
     updateWindLegend();
   }
+
+  //** -------------------------------------------------------------------
   /** Převádí modelovaný vítr na projektované vektory
    * Vstupy: oField, hMap, oView, nIndex, sLevel — pole, mapa, pohled, hodina a hladina.
    * Výstup: pole vektorů. Vedlejší účinky: čte rozměry mapy.
@@ -4428,6 +4873,8 @@
   }
   // Open-Meteo returns a sparse grid. Interpolate vector components so that
   // particles do not change direction abruptly at the midpoint of two cells.
+
+  //** -------------------------------------------------------------------
   /** Interpoluje vektor z blízkých vzorků
    * Vstupy: nX, nY, aVectors — x/y a seznam vektorů.
    * Výstup: odhad složek větru. Vedlejší účinky: bez zápisu.
@@ -4465,6 +4912,8 @@
       vy: nVy / nSum
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Sestaví mřížku pro animaci proudění
    * Vstupy: aVectors, nWidth, nHeight — vzorkované vektory a šířka a výška.
    * Výstup: objekt mřížky. Vedlejší účinky: bez zápisu.
@@ -4482,6 +4931,8 @@
       values: aValues
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Najde interpolovaný vektor na ploše
    * Vstupy: oGrid, nX, nY — mřížka a x/y.
    * Výstup: vodorovná a svislá složka. Vedlejší účinky: bez zápisu.
@@ -4503,6 +4954,8 @@
       vy: (oTopLeft.vy * (1 - nFx) + oTopRight.vy * nFx) * (1 - nFy) + (oBottomLeft.vy * (1 - nFx) + oBottomRight.vy * nFx) * nFy
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vytvoří počáteční částice větru pro plátno
    * Vstupy: nWidth, nHeight, sLevel — šířka, výška a modelová hladina.
    * Výstup: pole částic. Vedlejší účinky: bez zápisu.
@@ -4532,6 +4985,8 @@
       tick: 0
     }));
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví barvu částice podle hladiny
    * Vstupy: sLevel, nAlpha — hladina a průhlednost.
    * Výstup: řetězec CSS RGBA. Vedlejší účinky: bez zápisu.
@@ -4543,6 +4998,8 @@
       nBlue = parseInt(sHex.slice(4, 6), 16);
     return `rgba(${nRed},${nGreen},${nBlue},${nAlpha})`;
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí legendu aktivních hladin větru
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -4557,6 +5014,8 @@
       hLegend.innerHTML = `<strong><i class="wp-legend-dot" style="background:${oLevel.color}"></i> ${fnEscape(fnWeatherTranslate('Wind'))} ${oLevel.label}</strong><small>${fnEscape(fnWeatherTranslate('Direction = movement direction · stronger wind = faster movement.'))}</small>`;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví pole větru a animaci částic
    * Vstupy: bResetParticles — příznak nového rozmístění částic.
    * Výstup: void. Vedlejší účinky: mění plátno, částice a snímkový časovač.
@@ -4606,6 +5065,8 @@
     oContext.clearRect(0, 0, oDim.w, oDim.h);
     if (!oLevels.length) return;
     let nLast = performance.now();
+
+    //** -------------------------------------------------------------------
     /** Nakreslí následující snímek animace větru
      * Vstupy: nNow — čas animačního snímku.
      * Výstup: void. Vedlejší účinky: vykresluje plátno a plánuje další snímek.
@@ -4656,6 +5117,8 @@
     }
     oState.windRaf = requestAnimationFrame(frame);
   }
+
+  //** -------------------------------------------------------------------
   /** Zastaví snímky větrných částic
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší requestAnimationFrame.
@@ -4666,6 +5129,8 @@
       oState.windRaf = null;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne přehrávání časové osy větru
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění časovač a může načíst pole.
@@ -4702,6 +5167,8 @@
       renderWind();
     }, 950);
   }
+
+  //** -------------------------------------------------------------------
   /** Zastaví časovou osu větru
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovač a mění tlačítko.
@@ -4713,6 +5180,8 @@
     }
     setPlaybackButton('wp-wind-play', false);
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí odhad větru v aktivním místě
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění obsah DOM.
@@ -4727,6 +5196,8 @@
     hBox.innerHTML = `<div class="wp-wind-arrow" style="transform:rotate(${Number(oCurrent.wind_direction_10m) || 0}deg)">↑</div><div><strong>${fnRound(oCurrent.wind_speed_10m)} km/h</strong><span>10 m · ${fnWindDir(oCurrent.wind_direction_10m)} · ${fnEscape(fnWeatherTranslate('gusts'))} ${fnRound(oCurrent.wind_gusts_10m)} km/h</span></div>`;
     hList.innerHTML = aHours.map(/** Převede položku do výstupního pole. Vstupy: oHour (objekt nebo vzorek). Výstup: odvozená položka. Vedlejší účinky: bez externího zápisu. */oHour => `<div><time>${fnFmtTime(oHour.time)}</time><span class="wp-mini-arrow" style="transform:rotate(${Number(oHour.windDir) || 0}deg)">↑</span><strong>${fnRound(oHour.wind)} km/h</strong><small>${fnEscape(fnWeatherTranslate('gust'))} ${fnRound(oHour.gust)}</small></div>`).join('');
   }
+
+  //** -------------------------------------------------------------------
   /** Vypočte orientační skóre bouřek
    * Vstupy: oHour — hodinový vzorek s CAPE, srážkami, nárazy a WMO kódem.
    * Výstup: skóre v intervalu 0–1. Vedlejší účinky: bez zápisu.
@@ -4739,6 +5210,8 @@
     if (nCape < 100) return 0;
     return Math.min(1, (nCape - 100) / 1250 * (.3 + .7 * nProbability / 100));
   }
+
+  //** -------------------------------------------------------------------
   /** Určí slovní třídu bouřkového potenciálu
    * Vstupy: oHour — hodinový vzorek.
    * Výstup: trojice štítek, třída a symbol. Vedlejší účinky: bez zápisu.
@@ -4750,6 +5223,8 @@
     if (nScore >= .1) return [fnWeatherTranslate('Low'), 'low', '🌦️'];
     return [fnWeatherTranslate('Minimal'), 'none', '☁️'];
   }
+
+  //** -------------------------------------------------------------------
   /** Určí bouřkový potenciál bodu
    * Vstupy: oPoint, nIndex — vzorek mřížky a index času.
    * Výstup: trojice rizika. Vedlejší účinky: bez zápisu.
@@ -4762,6 +5237,8 @@
       code: fieldPointValue(oPoint, 'code', nIndex)
     });
   }
+
+  //** -------------------------------------------------------------------
   /** Připraví bouřkovou vrstvu a časovou osu
    * Vstupy: bReset — příznak obnovy indexu.
    * Výstup: Promise<void>. Vedlejší účinky: může volat API, mění mapu a popisky.
@@ -4783,6 +5260,8 @@
       if (hStatus) hStatus.textContent = fnWeatherTranslate('Could not load storm map:') + ' ' + oEvent.message;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Odhadne typický rozestup bodů mřížky
    * Vstupy: aPoints — pole projektovaných bodů.
    * Výstup: rozestup v pixelech. Vedlejší účinky: bez zápisu.
@@ -4801,6 +5280,8 @@
     }).filter(Number.isFinite).sort(/** Porovná dvě hodnoty pro seřazení. Vstupy: nFirst (číslo), nSecond (číslo). Výstup: číselné pořadí. Vedlejší účinky: bez zápisu. */(nFirst, nSecond) => nFirst - nSecond);
     return aDistances.length ? aDistances[Math.floor(aDistances.length / 2)] : 0;
   }
+
+  //** -------------------------------------------------------------------
   /** Interpoluje bouřkové skóre na ploše
    * Vstupy: nX, nY, aPoints, nSpacing — x/y, body a rozestup.
    * Výstup: skóre nebo chybějící hodnota. Vedlejší účinky: bez zápisu.
@@ -4839,6 +5320,8 @@
       coverage: Math.max(0, Math.min(1, (nSpacing * 1.9 - nDistance) / (nSpacing * .8)))
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Nakreslí aktuální krok vrstvy bouřek
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění plátno, čas a souhrn rizika.
@@ -4911,6 +5394,8 @@
     const hActivity = fnElement('wp-storm-map-activity');
     if (hActivity) hActivity.textContent = nHigh ? `${nHigh} ${fnWeatherTranslate('areas with high potential')}` : nActive ? `${nActive} ${fnWeatherTranslate('areas with elevated potential')}` : fnWeatherTranslate('No significant storm activity in the loaded area');
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne přehrávání bouřek
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění časovač a může načíst pole.
@@ -4947,6 +5432,8 @@
       renderStorms();
     }, 1000);
   }
+
+  //** -------------------------------------------------------------------
   /** Zastaví přehrávání bouřek
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovač a mění tlačítko.
@@ -4958,6 +5445,8 @@
     }
     setPlaybackButton('wp-storm-play', false);
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí bodové bouřkové riziko podle hodin
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění DOM.
@@ -4996,6 +5485,8 @@
 
   // A viewport-sized sample grid keeps ALADIN requests bounded and improves detail
   // when zooming in. The map is interpolated from samples, not the native 1 km raster.
+
+  //** -------------------------------------------------------------------
   /** Odvodí oblast vzorkování ALADIN
    * Vstupy: žádné.
    * Výstup: střed, poloměr a klíč cache. Vedlejší účinky: čte pohled a rozměry.
@@ -5016,6 +5507,8 @@
       key: `${nRadius}:${nLat}:${nLon}`
     };
   }
+
+  //** -------------------------------------------------------------------
   /** Vybere čerstvé pole ALADIN pro stejný výřez nebo pro překrývající se výřez v blízkém měřítku.
    * Vstupy: žádné. Výstup: pole nebo null. Vedlejší účinky: čte cache a pohled mapy.
    */
@@ -5042,6 +5535,8 @@
     }
     return oBest;
   }
+
+  //** -------------------------------------------------------------------
   /** Zobrazí stav nedostupnosti dat v oblasti
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: aktualizuje stav vrstvy a překreslí ji.
@@ -5054,6 +5549,8 @@
       hStatus.classList.remove('is-error');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Synchronizuje čas a stav při výměně zobrazeného pole ALADIN.
    * Vstupy: oField — dostupné modelové pole. Výstup: void.
    * Vedlejší účinky: přenese vybraný čas na novou osu a změní stav vrstvy.
@@ -5072,6 +5569,7 @@
     }
   }
 
+  //** -------------------------------------------------------------------
   /** Zobrazí pole z cache včetně případného stavu bez dat.
    * Vstupy: oField — položka cache. Výstup: dostupné pole nebo null.
    * Vedlejší účinky: přepočte plátno a stav.
@@ -5081,6 +5579,7 @@
     return oField.available === false ? null : oField;
   }
 
+  //** -------------------------------------------------------------------
   /** Naplánuje soustředěné načítání při pohybu mapy
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: nastavuje časovač načtení.
@@ -5096,6 +5595,8 @@
       if (layerIsVisible('aladin') && !aladinCachedField()) void ensureAladinMap();
     }, Math.min(2147483647, Math.max(750, nWait)));
   }
+
+  //** -------------------------------------------------------------------
   /** Načte vzorky ALADIN a nastaví časovou osu
    * Vstupy: žádné.
    * Výstup: Promise s polem nebo null. Vedlejší účinky: volá API, obnovuje cache a kresbu.
@@ -5200,6 +5701,8 @@
       return null;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Změní zobrazovanou veličinu ALADIN
    * Vstupy: sMetric — identifikátor srážek nebo teploty.
    * Výstup: void. Vedlejší účinky: mění tvary ovládání, legendu a vykreslení.
@@ -5219,6 +5722,8 @@
     hColorbar?.classList.toggle('is-temperature', oState.aladinMetric === 'temperature');
     renderAladinMapFrame();
   }
+
+  //** -------------------------------------------------------------------
   /** Přiřadí měřené veličině RGBA na stupnici
    * Vstupy: nValue, sMetric — hodnota a identifikátor veličiny.
    * Výstup: složky barvy nebo null. Vedlejší účinky: bez zápisu.
@@ -5241,6 +5746,8 @@
     }
     return [...aStops.at(-1)[1], 135];
   }
+
+  //** -------------------------------------------------------------------
   /** Vykreslí zvolený čas vrstvy ALADIN
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: aktualizuje plátno, čas, legendu a stav.
@@ -5321,6 +5828,8 @@
       hStatus.classList.remove('is-error');
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Přepne přehrávání hodin ALADIN
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění časovač a případně načítá pole.
@@ -5354,6 +5863,8 @@
       renderAladinMapFrame();
     }, 1100);
   }
+
+  //** -------------------------------------------------------------------
   /** Zastaví přehrávání ALADIN
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovač a upraví tlačítko.
@@ -5377,6 +5888,8 @@
   };
 
   /** Připojí události vrstvy k časové ose a přepínačům. Bez vstupů a návratové hodnoty. */
+
+  //** -------------------------------------------------------------------
   /** Naváže ovladače veličin a času Synoptiky
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: registruje posluchače.
@@ -5428,6 +5941,8 @@
   }
 
   /** Vrátí aktuální nezastaralé pole z cache v prohlížeči. Bez vstupů a zápisu. */
+
+  //** -------------------------------------------------------------------
   /** Vyhledá aktuální synoptické pole v cache
    * Vstupy: žádné.
    * Výstup: pole nebo null. Vedlejší účinky: čte cache a pohled mapy.
@@ -5437,6 +5952,8 @@
   }
 
   /** Odloží načtení po pohybu mapy. Bez vstupu a návratové hodnoty, mění plán požadavku. */
+
+  //** -------------------------------------------------------------------
   /** Odloží načtení po změně mapového výřezu
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění časovač.
@@ -5449,6 +5966,8 @@
   }
 
   /** Načte pole pro aktuální oblast a obnoví plátno. Vrací Promise<void>, používá síť a cache. */
+
+  //** -------------------------------------------------------------------
   /** Načte synoptickou mřížku pro aktuální výřez
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: volá API, mění omezenou cache, stav a plátno.
@@ -5498,6 +6017,8 @@
   }
 
   /** Zastaví přehrávání. Bez vstupů a návratové hodnoty, aktualizuje tlačítko. */
+
+  //** -------------------------------------------------------------------
   /** Zastaví přehrávání Synoptiky
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovač a aktualizuje tlačítko.
@@ -5509,6 +6030,8 @@
   }
 
   /** Zastaví časovače a požadavek při vypnutí vrstvy. Bez vstupů a návratové hodnoty. */
+
+  //** -------------------------------------------------------------------
   /** Uvolní přehrávání a čekající načítání Synoptiky
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší časovače a síťový požadavek.
@@ -5521,6 +6044,8 @@
   }
 
   /** Vykreslí aktivní veličiny a aktualizuje čas. Bez vstupů a návratové hodnoty, mění plátno a ovládání. */
+
+  //** -------------------------------------------------------------------
   /** Vykreslí zapnuté synoptické veličiny pro zvolený čas
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: mění plátno, časovou osu a stav dostupnosti dat.
@@ -5591,6 +6116,7 @@
     fnElement('wp-synoptic-status').classList.toggle('is-error', bMissing);
   }
 
+  //** -------------------------------------------------------------------
   /**
    * Doplní do cesty zaoblenou izolinií. Oblouk zůstává u původního zlomu.
    * Vstupy: oContext — canvas, aPath — body spojených úseček.
@@ -5622,6 +6148,7 @@
     }
   }
 
+  //** -------------------------------------------------------------------
   /**
    * Umístí opakované popisky na rovné části čáry v aktuálním výřezu.
    * Vstupy: aPath — body čáry, aLabels — obsazené pozice, nWidth a nHeight — velikost plátna.
@@ -5648,6 +6175,7 @@
     return aPositions;
   }
 
+  //** -------------------------------------------------------------------
   /**
    * Vykreslí spojité izolinie a čitelné popisky jejich hodnot.
    * Vstupy: kontext, hladiny a úsečky, jednotka, obsazené pozice a rozměry.
@@ -5691,6 +6219,8 @@
   }
 
   /** Vykreslí směrové symboly modelového rozhraní do canvasu. Funkce vrací void, mění jen kresbu. */
+
+  //** -------------------------------------------------------------------
   /** Vykreslí odhadnutá teplotní rozhraní a směrové znaky
    * Vstupy: oContext, aFronts — kontext a seznam orientovaných rozhraní.
    * Výstup: void. Vedlejší účinky: mění plátno.
@@ -5725,6 +6255,8 @@
       oContext.restore();
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Sloučí rychle za sebou jdoucí volání do jednoho
    * Vstupy: fnAction, nDelayMs — funkce a prodleva v ms.
    * Výstup: funkce s časovačem. Vedlejší účinky: časovač se mění při volání vrácené funkce.
@@ -5742,6 +6274,8 @@
       }
     );
   }
+
+  //** -------------------------------------------------------------------
   /** Vytvoří příslib čekání
    * Vstupy: nDelayMs — délka čekání v ms.
    * Výstup: Promise<void>. Vedlejší účinky: nastaví časovač.
@@ -5754,6 +6288,8 @@
      */
     fnResolve => setTimeout(fnResolve, nDelayMs));
   }
+
+  //** -------------------------------------------------------------------
   /** Uvolní zdroje aplikace při opuštění stránky
    * Vstupy: žádné.
    * Výstup: void. Vedlejší účinky: ruší animace a časovače, zastavuje geolokaci a odpojuje řadiče.
@@ -5810,6 +6346,8 @@
       delete hRoot.dataset.weatherMounted;
     }
   }
+
+  //** -------------------------------------------------------------------
   /** Připojí aplikaci k rozhraní Core
    * Vstupy: hRoot, oCore — kořen a veřejné API Core.
    * Výstup: Promise s úklidovou funkcí. Vedlejší účinky: mění DOM, registruje About a načítá data.
@@ -5825,6 +6363,8 @@
     await init();
     return cleanupWeatherApplication;
   }
+
+  //** -------------------------------------------------------------------
   /** Ověří Core a spustí aplikaci
    * Vstupy: žádné.
    * Výstup: Promise<void>. Vedlejší účinky: inicializuje UI nebo zobrazí chybu kompatibility.

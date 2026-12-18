@@ -3,11 +3,17 @@
 
 # Počasí pro Nextcloud
 
-Verze **1.2.5** · Nextcloud **35** · PHP **8.3 nebo novější**
+Verze **1.2.8** · Nextcloud **35** · PHP **8.3 nebo novější**
 
 Aktuální počasí, hodinová a týdenní předpověď, východ a západ slunce, uložené polohy a mapa s radarem, větrem, bouřkovým potenciálem a předpovědí srážek/teploty CHMI ALADIN. Vrstvy lze kombinovat a přehrávat. Na mobilu se ovládání otevírá v malých plovoucích panelech. Widget přehledu Nextcloudu nabízí stručné informace a po kliknutí otevře aplikaci.
 
 Součást rodiny aplikací Hacesoft. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.20.9 nebo novější je povinná závislost.** Nejprve nainstalujte a zapněte Core. Poskytuje společný layout, mapové poskytovatele, mezipaměť a služby polohy.
+
+## Mapové podklady a přiblížení
+
+Ikona vrstev vpravo dole ukazuje úroveň přiblížení a otevírá výběr podkladu. Na všech kartách najdete **Typ mapy** hned pod nadpisem **Menu** v levém panelu. K dispozici je standardní, světlá a tmavá OpenStreetMap. Pokud správce nastavil Mapy.com v Shared App Core, můžete podle dostupnosti zvolit základní, turistickou a cyklistickou, zimní nebo leteckou mapu s popisky či bez nich. Přepnutí zachová polohu i meteorologické vrstvy.
+
+Přibližujte kolečkem, dvěma prsty nebo klávesami + a − po zaměření mapy. Při zapnutém digitálním přiblížení zobrazí úrovně 20 až 22 dlaždice úrovně 19 zvětšené 2×, 4× a 8×. Rozlišení meteorologických dat zůstává stejné. Volbu podkladu i digitálního přiblížení si aplikace pamatuje pro každý účet. V části **Nastavení počasí → Mapa → Vzhled mapy** můžete vypnout **Digitální přiblížení (20–22)** a potvrdit změnu tlačítkem **Uložit nastavení**. Tím omezíte přiblížení na 19.
 
 ## Synoptická mapa
 

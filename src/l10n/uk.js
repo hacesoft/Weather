@@ -1,6 +1,10 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Map type": "Тип карти",
+  "Hiking and cycling": "Пішохідна та велосипедна",
+  "Aerial with labels": "Аерофото з підписами",
+  "Digital zoom (20–22)": "Цифрове збільшення (20–22)",
   "Older forecast. Retrying automatically.": "Попередній прогноз. Автоматична повторна спроба.",
   "Floating map panels": "Плаваючі панелі мапи",
   "Invalid map panel settings.": "Недійсні налаштування панелей мапи.",

@@ -1,4 +1,5 @@
 <?php
+// 2026-12-16 / 1.2.6: Přepínání podkladů, letecká mapa s popisky a digitální přiblížení.
 // 2026-12-11 / 1.1.6: Obnovení osobních voleb zobrazení a mapy.
 
 // 2026-12-11 / 1.1.4: Osobní viditelnost a pozice paletek mapy.
@@ -25,13 +26,15 @@ class SettingsController extends Controller {
     private const MAP_WINDOWS = ['wind', 'storms', 'aladin', 'synoptic', 'point'];
     private const WORKSPACE_CHOICES = [
         'tab' => ['overview', 'map', 'warnings'],
-        'style' => ['osm', 'osm-light', 'osm-dark', 'mapy-basic', 'mapy-outdoor', 'mapy-aerial', 'mapy-names-overlay', 'mapy-winter'],
+        'digitalZoom' => [true, false],
+        'style' => ['osm', 'osm-light', 'osm-dark', 'mapy-basic', 'mapy-outdoor', 'mapy-aerial', 'mapy-names-overlay', 'mapy-aerial-labels', 'mapy-winter'],
         'windLevel' => ['10m', '80m', '120m', '180m', 'all'],
         'aladinMetric' => ['precipitation', 'temperature'],
     ];
     private const MAP_LAYERS = ['radar', 'wind', 'storms', 'aladin', 'synoptic'];
     private const SYNOPTIC_OPTIONS = ['temperature', 'pressure', 'fronts'];
 
+    //** -------------------------------------------------------------------
     /**
      * Připraví controller aplikačních voleb.
      * Vstupy: $oRequest, $oConfig, $oUserSession, $oGroupManager, $oL10n — HTTP požadavek, konfigurace, relace, skupiny a překlady.
@@ -48,6 +51,7 @@ class SettingsController extends Controller {
         parent::__construct(Application::APP_ID, $oRequest);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Zjistí identifikátor uživatele relace.
      * Vstupy: žádné.
@@ -58,6 +62,7 @@ class SettingsController extends Controller {
         return $this->oUserSession->getUser()?->getUID() ?? '';
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Ověří správce pro uživatele relace.
      * Vstupy: žádné.
@@ -69,6 +74,7 @@ class SettingsController extends Controller {
         return $sUid !== '' && $this->oGroupManager->isAdmin($sUid);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Připraví odpověď pro nepovolený správní přístup.
      * Vstupy: žádné.
@@ -82,6 +88,7 @@ class SettingsController extends Controller {
         return new DataResponse(['error' => 'Administrator privileges are required.'], 403);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Získá textovou konfigurační hodnotu.
      * Vstupy: $sKey, $sDefault — klíč a výchozí řetězec.
@@ -92,6 +99,7 @@ class SettingsController extends Controller {
         return (string)$this->oConfig->getAppValue(Application::APP_ID, $sKey, $sDefault);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Vrátí osobní volby a výchozí nastavení aplikace.
      * Vstupy: žádné.
@@ -144,6 +152,7 @@ class SettingsController extends Controller {
         ]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Uloží vlastní nastavení aktuálního uživatele.
      * Vstupy: $locationMode, $locationName, $latitude, $longitude, $timezone, $savedLocations, $widgetFields, $mapyApiKey, $clearMapyApiKey, $hiddenMapWindows — smluvní klíče režimu, polohy, míst, widgetu, odstranění starého klíče a skrytých paletek.
@@ -223,6 +232,7 @@ class SettingsController extends Controller {
         return new DataResponse(['ok' => true]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Uloží jednu předvolbu pracovního prostoru přihlášeného uživatele.
      * Vstupy: $setting — podporovaný klíč, $value — hodnota z JSON.
@@ -239,6 +249,7 @@ class SettingsController extends Controller {
         return new DataResponse(['ok' => true]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Ověří a zjednoduší předvolbu do podporovaného tvaru.
      * Vstupy: $sSetting — klíč, $oValue — hodnota z JSON nebo uložené konfigurace.
@@ -266,13 +277,14 @@ class SettingsController extends Controller {
             $nZoom = $oValue['zoom'] ?? null;
             if ((is_int($nLatitude) || is_float($nLatitude)) && abs($nLatitude) <= 90
                 && (is_int($nLongitude) || is_float($nLongitude)) && abs($nLongitude) <= 180
-                && is_int($nZoom) && $nZoom >= 2 && $nZoom <= 10) {
-                return ['lat' => round($nLatitude, 5), 'lon' => round($nLongitude, 5), 'zoom' => $nZoom];
+                && is_int($nZoom) && $nZoom >= 2 && $nZoom <= 22) {
+                return ['lat' => round($nLatitude, 7), 'lon' => round($nLongitude, 7), 'zoom' => $nZoom];
             }
         }
         return null;
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Ověří seznam povolených voleb a zachová jejich kanonické pořadí.
      * Vstupy: $oValue — seznam z JSON, $aAllowed — povolené řetězce.
@@ -291,6 +303,7 @@ class SettingsController extends Controller {
         return array_values(array_intersect($aAllowed, $oValue));
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Uloží pozici jedné paletky v osobním nastavení uživatele relace.
      * Vstupy: $window — identifikátor paletky, $x a $y — čísla od 0 do 1.
@@ -311,6 +324,7 @@ class SettingsController extends Controller {
         return new DataResponse(['ok' => true]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Ověří poměrnou pozici na jedné ose mapy.
      * Vstupy: $oValue — hodnota z JSON.
@@ -322,6 +336,7 @@ class SettingsController extends Controller {
             && is_finite($oValue) && $oValue >= 0 && $oValue <= 1;
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Vrátí správní výchozí nastavení.
      * Vstupy: žádné.
@@ -343,6 +358,7 @@ class SettingsController extends Controller {
         ]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Uloží výchozí polohu pro aplikaci.
      * Vstupy: $name, $latitude, $longitude, $timezone, $mapyApiKey, $clearMapyApiKey — smluvní název, souřadnice, časová zóna a volby starého klíče.
@@ -371,6 +387,7 @@ class SettingsController extends Controller {
         return new DataResponse(['ok' => true, 'mapyApiConfigured' => false]);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Normalizuje textový údaj uloženého místa.
      * Vstupy: $sValue — text k ověření.
@@ -384,6 +401,7 @@ class SettingsController extends Controller {
         return trim($sValue);
     }
 
+    //** -------------------------------------------------------------------
     /**
      * Ověří dvě souřadnice.
      * Vstupy: $nLat, $nLon — číselná nebo textová šířka a délka.

@@ -1,6 +1,10 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Map type": "Typ mapy",
+  "Hiking and cycling": "Turistická a cyklistická",
+  "Aerial with labels": "Letecká s popisky",
+  "Digital zoom (20–22)": "Digitální přiblížení (20–22)",
   "Older forecast. Retrying automatically.": "Starší předpověď. Obnova proběhne automaticky.",
   "Floating map panels": "Plovoucí paletky mapy",
   "Invalid map panel settings.": "Neplatné nastavení paletek mapy.",

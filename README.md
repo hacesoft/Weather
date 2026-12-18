@@ -3,11 +3,17 @@
 
 # Weather for Nextcloud
 
-Version **1.2.5** · Nextcloud **35** · PHP **8.3 or newer**
+Version **1.2.8** · Nextcloud **35** · PHP **8.3 or newer**
 
 Current conditions, hourly and weekly forecasts, sunrise and sunset, saved locations and a map with radar, wind, storm potential and CHMI ALADIN precipitation/temperature forecasts. Layers can be combined and animated. Mobile controls open in compact floating panels. The Nextcloud Dashboard widget provides a compact overview and opens the application when selected.
 
 Part of the Hacesoft application family. **[Hacesoft Shared App Core](https://github.com/hacesoft/core) 0.20.9 or newer is a required dependency.** Install and enable Core before this application. Core provides the shared layout, map providers, cache and location services.
+
+## Map backgrounds and zoom
+
+Use the layers icon at the bottom right to see the zoom level and select a background, or choose **Map type** at the top of the left menu on any tab. OpenStreetMap comes in standard, light and dark styles. When Mapy.com is configured in Shared App Core, available options include basic, hiking and cycling, winter and aerial imagery with or without labels. Switching backgrounds preserves the view and weather layers.
+
+Use the mouse wheel, pinch or press + and − with the map focused. Digital zoom levels 20 through 22 magnify level 19 tiles by 2×, 4× and 8×. Weather data retains its original resolution. The background and digital zoom preference are saved per account. Under **Weather settings → Map → Map style**, turn off **Digital zoom (20–22)** and select **Save settings** to limit the view to level 19.
 
 ## Synoptic map
 

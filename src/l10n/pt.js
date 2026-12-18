@@ -1,6 +1,10 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Map type": "Tipo de mapa",
+  "Hiking and cycling": "Caminhadas e ciclismo",
+  "Aerial with labels": "Vista aérea com legendas",
+  "Digital zoom (20–22)": "Zoom digital (20–22)",
   "Older forecast. Retrying automatically.": "Previsão anterior. Nova tentativa automática.",
   "Floating map panels": "Painéis flutuantes do mapa",
   "Invalid map panel settings.": "Definições inválidas dos painéis do mapa.",

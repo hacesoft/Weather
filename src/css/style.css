@@ -1,3 +1,6 @@
+/* 2026-12-17 / 1.2.8: Digitální přiblížení v osobním nastavení mapy. */
+/* 2026-12-16 / 1.2.7: Typ mapy a digitální přiblížení v horní části nabídky na všech kartách. */
+/* 2026-12-16 / 1.2.6: Přepínání podkladů, letecká mapa s popisky a digitální přiblížení. */
 /* 2026-12-12 / 1.2.4: Původní barevná ikona Počasí v záhlaví Dashboardu a jeho výběru. */
 /* 2026-12-11 / 1.1.9: Čitelné odkazy na zdroje předpovědi a mapových dat. */
 /* 2026-12-11 / 1.1.7: Tlačítka vrstev a jejich obrysy zůstávají uvnitř sloupce nabídky. */
@@ -2000,8 +2003,40 @@
   min-height: 44px !important;
   padding: 6px 12px !important;
 }
-#wp-app #wp-mobile-nav .wp-map-menu-options select {
+#wp-app #wp-mobile-nav #wp-background-settings:not([hidden]) {
+  display: grid;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+#wp-app #wp-background-settings label[for="wp-menu-style"] {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-main-text);
+}
+#wp-app #wp-mobile-nav #wp-menu-style {
+  display: block !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
   max-width: 100% !important;
+  min-height: 44px !important;
+  padding: 6px 30px 6px 10px !important;
+  border: 1px solid var(--color-border-dark, var(--color-border));
+  border-radius: 9px;
+  background-color: var(--color-main-background);
+  color: var(--color-main-text);
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+#wp-app #wp-background-settings #wp-provider-hint {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 #wp-app #wp-mobile-nav [data-map-layer-options] label {
   display: flex;
@@ -2305,4 +2340,62 @@
     -webkit-mask: none !important;
     opacity: 1 !important;
     object-fit: contain;
+}
+
+#wp-app #wp-settings-overlay .wp-digital-choice {
+  white-space: normal;
+  line-height: 1.3;
+  flex-direction: row;
+  display: flex;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+}
+#wp-app #wp-digital-zoom {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary-element);
+}
+#wp-app #wp-weather-map .wp-basemap-picker {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100px;
+  height: 44px;
+  background: color-mix(in srgb, var(--color-main-background) 94%, transparent);
+  color: var(--color-main-text);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0002;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+}
+#wp-app #wp-basemap-picker:focus-within { outline: 2px solid var(--color-primary-element); }
+#wp-app #wp-basemap-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 0;
+  cursor: pointer;
+}
+#wp-app #wp-weather-base-layer { isolation: isolate; }
+#wp-app #wp-weather-map > .wp-layer-controls:not([hidden]):not(.is-expanded) {
+  right: 115px !important;
+}
+@media (max-width:760px), (orientation:landscape) and (max-height:620px) and (max-width:980px) {
+  #wp-app #wp-weather-map > .wp-layer-controls:not([hidden]):not(.is-expanded) { right: auto !important; }
+  #wp-app #wp-weather-map:has(.wp-layer-controls.is-expanded:not([hidden])) .wp-basemap-picker { display: none; }
 }

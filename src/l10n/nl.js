@@ -1,6 +1,10 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Map type": "Kaarttype",
+  "Hiking and cycling": "Wandelen en fietsen",
+  "Aerial with labels": "Luchtfoto met labels",
+  "Digital zoom (20–22)": "Digitale zoom (20–22)",
   "Older forecast. Retrying automatically.": "Oudere voorspelling. Automatisch opnieuw proberen.",
   "Floating map panels": "Zwevende kaartpanelen",
   "Invalid map panel settings.": "Ongeldige instellingen voor kaartpanelen.",

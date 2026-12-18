@@ -1,6 +1,10 @@
 OC.L10N.register(
     "hc_weather",
 {
+  "Map type": "Map type",
+  "Hiking and cycling": "Hiking and cycling",
+  "Aerial with labels": "Aerial with labels",
+  "Digital zoom (20–22)": "Digital zoom (20–22)",
   "Older forecast. Retrying automatically.": "Older forecast. Retrying automatically.",
   "Floating map panels": "Floating map panels",
   "Invalid map panel settings.": "Invalid map panel settings.",
